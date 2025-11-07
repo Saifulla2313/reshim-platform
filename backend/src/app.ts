@@ -1,0 +1,137 @@
+/**
+ * Настройка Express приложения
+ */
+
+import express, { Application, Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
+import { appConfig } from './config/app';
+import logger from './utils/logger';
+import { sendError } from './utils/response';
+
+// Создание Express приложения
+const app: Application = express();
+
+// ============================================
+// MIDDLEWARE
+// ============================================
+
+// Безопасность HTTP заголовков
+app.use(helmet());
+
+// CORS
+app.use(
+  cors({
+    origin: appConfig.corsOrigin,
+    credentials: true,
+  })
+);
+
+// Парсинг JSON
+app.use(express.json({ limit: '10mb' }));
+
+// Парсинг URL-encoded данных
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Сжатие ответов
+app.use(compression());
+
+// HTTP логирование (только в development)
+if (appConfig.isDevelopment) {
+  app.use(morgan('dev'));
+} else {
+  app.use(morgan('combined', {
+    stream: {
+      write: (message: string) => logger.info(message.trim()),
+    },
+  }));
+}
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: appConfig.rateLimitWindowMs,
+  max: appConfig.rateLimitMaxRequests,
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(`/api/${appConfig.apiVersion}`, limiter);
+
+// ============================================
+// HEALTH CHECK
+// ============================================
+
+app.get('/health', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    message: 'Server is running',
+    timestamp: new Date().toISOString(),
+    environment: appConfig.env,
+  });
+});
+
+// ============================================
+// API ROUTES
+// ============================================
+
+// Базовый маршрут
+app.get(`/api/${appConfig.apiVersion}`, (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    message: 'Reshim API',
+    version: appConfig.apiVersion,
+    documentation: '/api/docs',
+  });
+});
+
+// TODO: Подключение маршрутов будет добавлено позже
+// import authRoutes from './routes/auth.routes';
+// import userRoutes from './routes/user.routes';
+// import taskRoutes from './routes/task.routes';
+// import offerRoutes from './routes/offer.routes';
+// import reviewRoutes from './routes/review.routes';
+// import categoryRoutes from './routes/category.routes';
+//
+// app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
+// app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
+// app.use(`/api/${appConfig.apiVersion}/tasks`, taskRoutes);
+// app.use(`/api/${appConfig.apiVersion}/offers`, offerRoutes);
+// app.use(`/api/${appConfig.apiVersion}/reviews`, reviewRoutes);
+// app.use(`/api/${appConfig.apiVersion}/categories`, categoryRoutes);
+
+// ============================================
+// ERROR HANDLING
+// ============================================
+
+// 404 - Route not found
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found',
+    path: req.originalUrl,
+  });
+});
+
+// Global error handler
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  logger.error('Unhandled error:', {
+    error: err.message,
+    stack: err.stack,
+    path: req.path,
+    method: req.method,
+  });
+
+  return sendError(
+    res,
+    appConfig.isDevelopment ? err.message : 'Internal server error',
+    'An error occurred',
+    500
+  );
+});
+
+export default app;
+
