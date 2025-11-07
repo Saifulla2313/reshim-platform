@@ -2,22 +2,25 @@
  * Controller для обновления задачи
  */
 
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
 import { UpdateTaskService } from '../../services/tasks/update-task.service';
-import { sendSuccess } from '../../utils/response.util';
+import { successResponse } from '../../utils/response';
 
-export class UpdateTaskController {
-  static async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
-    try {
-      const { id } = req.params;
-      const userId = req.user!.id;
-      const updateData = req.body;
+export const updateTaskController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const updateData = req.body;
 
-      const task = await UpdateTaskService.updateTask(id, userId, updateData);
+    const task = await UpdateTaskService.updateTask(id, userId, updateData);
 
-      sendSuccess(res, task, 'Задача успешно обновлена');
-    } catch (error) {
-      next(error);
-    }
+    successResponse(res, 'Задача успешно обновлена', task);
+  } catch (error) {
+    next(error);
   }
-}
+};

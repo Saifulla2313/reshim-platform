@@ -2,6 +2,16 @@
  * DTOs для запросов аутентификации
  */
 
+import { Request } from 'express';
+
+export interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    email: string;
+    name: string;
+  };
+}
+
 export interface RegisterRequestDto {
   name: string;
   email: string;

@@ -2,21 +2,24 @@
  * Controller для удаления задачи
  */
 
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
 import { DeleteTaskService } from '../../services/tasks/delete-task.service';
-import { sendSuccess } from '../../utils/response.util';
+import { successResponse } from '../../utils/response';
 
-export class DeleteTaskController {
-  static async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
-    try {
-      const { id } = req.params;
-      const userId = req.user!.id;
+export const deleteTaskController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
 
-      await DeleteTaskService.deleteTask(id, userId);
+    await DeleteTaskService.deleteTask(id, userId);
 
-      sendSuccess(res, null, 'Задача успешно удалена');
-    } catch (error) {
-      next(error);
-    }
+    successResponse(res, 'Задача успешно удалена', null);
+  } catch (error) {
+    next(error);
   }
-}
+};

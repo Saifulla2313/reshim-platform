@@ -2,21 +2,24 @@
  * Controller для создания задачи
  */
 
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
 import { CreateTaskService } from '../../services/tasks/create-task.service';
-import { sendSuccess, sendError } from '../../utils/response.util';
+import { successResponse } from '../../utils/response';
 
-export class CreateTaskController {
-  static async handle(req: Request, res: Response, next: NextFunction): Promise<void> {
-    try {
-      const userId = req.user!.id;
-      const taskData = req.body;
+export const createTaskController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const taskData = req.body;
 
-      const task = await CreateTaskService.createTask(userId, taskData);
+    const task = await CreateTaskService.createTask(userId, taskData);
 
-      sendSuccess(res, task, 'Задача успешно создана', 201);
-    } catch (error) {
-      next(error);
-    }
+    successResponse(res, 'Задача успешно создана', task, 201);
+  } catch (error) {
+    next(error);
   }
-}
+};
