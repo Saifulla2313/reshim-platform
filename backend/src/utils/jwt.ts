@@ -74,3 +74,8 @@ export const decodeToken = (token: string): any => {
   return jwt.decode(token);
 };
 
+/**
+ * Алиас для генерации токена (для совместимости)
+ */
+export const generateToken = generateAccessToken;
+

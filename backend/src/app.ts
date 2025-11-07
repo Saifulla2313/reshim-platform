@@ -88,15 +88,15 @@ app.get(`/api/${appConfig.apiVersion}`, (_req: Request, res: Response) => {
   });
 });
 
-// TODO: Подключение маршрутов будет добавлено позже
-// import authRoutes from './routes/auth.routes';
+// Подключение маршрутов
+import authRoutes from './routes/auth/auth.routes';
 // import userRoutes from './routes/user.routes';
 // import taskRoutes from './routes/task.routes';
 // import offerRoutes from './routes/offer.routes';
 // import reviewRoutes from './routes/review.routes';
 // import categoryRoutes from './routes/category.routes';
-//
-// app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
+
+app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
 // app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
 // app.use(`/api/${appConfig.apiVersion}/tasks`, taskRoutes);
 // app.use(`/api/${appConfig.apiVersion}/offers`, offerRoutes);

@@ -130,3 +130,32 @@ export const sendValidationError = (
   return res.status(422).json(response);
 };
 
+/**
+ * Алиасы для совместимости
+ */
+export const successResponse = <T>(
+  res: Response,
+  message: string,
+  data?: T,
+  statusCode: number = 200
+): Response => {
+  return sendSuccess(res, data, message, statusCode);
+};
+
+export const errorResponse = (
+  res: Response,
+  message: string,
+  statusCode: number = 400,
+  errors?: Record<string, string>
+): Response => {
+  if (errors) {
+    const response = {
+      success: false,
+      message,
+      errors,
+    };
+    return res.status(statusCode).json(response);
+  }
+  return sendError(res, message, message, statusCode);
+};
+
