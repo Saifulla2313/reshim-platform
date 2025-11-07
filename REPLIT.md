@@ -15,9 +15,13 @@
 
 #### Frontend (.env.local)
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+# ВАЖНО: Backend API работает на порту 8000, НЕ 5000!
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 NEXT_PUBLIC_APP_NAME=Решим
 ```
+
+> **⚠️ Важно:** Frontend работает на порту **5000**, а Backend API на порту **8000**.  
+> При разработке нужно запустить оба сервера одновременно!
 
 #### Backend (backend/.env)
 ```bash
@@ -89,12 +93,14 @@ npm run dev
 - **Порт**: 5000 (обязательно для webview в Replit)
 - **Host**: 0.0.0.0 (для доступа из браузера)
 
-### Backend запуск
-Backend работает отдельно и должен запускаться в другом порту (8000):
+### Backend запуск (обязательно для API!)
+Backend работает отдельно на порту **8000** и должен быть запущен одновременно с frontend:
 ```bash
 cd backend
 npm run dev
 ```
+
+> **⚠️ Критично:** Без запущенного backend на порту 8000, все API запросы с frontend будут падать с ошибкой подключения. Frontend отправляет запросы на `http://localhost:8000/api/v1`.
 
 ## 📁 Структура проекта
 
