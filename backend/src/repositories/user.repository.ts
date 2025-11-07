@@ -3,7 +3,7 @@
  */
 
 import { pool } from '../config/database';
-import { PoolClient } from 'pg';
+import { UserRole } from '../types';
 
 export interface User {
   id: string;
@@ -11,7 +11,7 @@ export interface User {
   email: string;
   password_hash: string;
   phone?: string;
-  role: 'poster' | 'tasker' | 'both' | null;
+  role: UserRole;
   avatar_url?: string;
   bio?: string;
   location?: string;

@@ -46,7 +46,7 @@ export class RegisterService {
         email: user.email,
         role: user.role,
         avatar: user.avatar_url,
-        rating: user.rating,
+        rating: parseFloat(user.rating as any) || 0,
         reviewsCount: user.reviews_count,
         completedTasks: user.completed_tasks,
         createdAt: user.created_at,

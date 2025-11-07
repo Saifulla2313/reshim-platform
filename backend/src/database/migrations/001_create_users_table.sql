@@ -15,10 +15,13 @@ CREATE TABLE IF NOT EXISTS users (
     bio TEXT,
     location VARCHAR(255),
     avatar_url TEXT,
-    role VARCHAR(20) NOT NULL DEFAULT 'both' CHECK (role IN ('poster', 'tasker', 'both')),
+    role VARCHAR(20) CHECK (role IN ('poster', 'tasker', 'both')),
     rating DECIMAL(3, 2) DEFAULT 0.00 CHECK (rating >= 0 AND rating <= 5),
-    completed_tasks_count INTEGER DEFAULT 0 CHECK (completed_tasks_count >= 0),
-    is_verified BOOLEAN DEFAULT FALSE,
+    reviews_count INTEGER DEFAULT 0 CHECK (reviews_count >= 0),
+    completed_tasks INTEGER DEFAULT 0 CHECK (completed_tasks >= 0),
+    email_verified BOOLEAN DEFAULT FALSE,
+    is_active BOOLEAN DEFAULT TRUE,
+    last_login_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -73,8 +76,11 @@ COMMENT ON COLUMN users.location IS 'Местоположение пользов
 COMMENT ON COLUMN users.avatar_url IS 'URL аватара пользователя';
 COMMENT ON COLUMN users.role IS 'Роль пользователя: poster (заказчик), tasker (исполнитель), both (оба)';
 COMMENT ON COLUMN users.rating IS 'Средний рейтинг пользователя (0-5)';
-COMMENT ON COLUMN users.completed_tasks_count IS 'Количество выполненных задач';
-COMMENT ON COLUMN users.is_verified IS 'Статус верификации аккаунта';
+COMMENT ON COLUMN users.reviews_count IS 'Количество отзывов о пользователе';
+COMMENT ON COLUMN users.completed_tasks IS 'Количество выполненных задач';
+COMMENT ON COLUMN users.email_verified IS 'Email подтвержден';
+COMMENT ON COLUMN users.is_active IS 'Активен ли аккаунт';
+COMMENT ON COLUMN users.last_login_at IS 'Последний вход в систему';
 COMMENT ON COLUMN users.created_at IS 'Дата и время создания записи';
 COMMENT ON COLUMN users.updated_at IS 'Дата и время последнего обновления';
 

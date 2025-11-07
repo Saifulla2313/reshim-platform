@@ -25,7 +25,7 @@ export interface User {
   updated_at: Date;
 }
 
-export type UserRole = 'poster' | 'tasker' | 'both';
+export type UserRole = 'poster' | 'tasker' | 'both' | null;
 
 export interface UserProfile {
   id: string;

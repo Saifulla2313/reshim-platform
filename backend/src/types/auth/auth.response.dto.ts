@@ -2,11 +2,13 @@
  * DTOs для ответов аутентификации
  */
 
+import { UserRole } from '../index';
+
 export interface UserResponseDto {
   id: string;
   name: string;
   email: string;
-  role: 'poster' | 'tasker' | 'both' | null;
+  role: UserRole;
   avatar?: string;
   rating: number;
   reviewsCount: number;
