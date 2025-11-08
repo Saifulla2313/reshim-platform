@@ -4,6 +4,7 @@
 
 import { TaskRepository } from '../../repositories/task.repository';
 import { TaskResponseDto } from '../../types/tasks/task.response.dto';
+import { NotFoundError } from '../../utils/errors';
 
 export class GetTaskService {
   /**
@@ -13,7 +14,7 @@ export class GetTaskService {
     const task = await TaskRepository.findByIdWithDetails(taskId);
     
     if (!task) {
-      throw new Error('Задача не найдена');
+      throw new NotFoundError('Задача не найдена');
     }
 
     return {

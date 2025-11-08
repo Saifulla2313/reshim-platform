@@ -3,6 +3,7 @@
  */
 
 import { TaskRepository } from '../../repositories/task.repository';
+import { NotFoundError, ForbiddenError } from '../../utils/errors';
 
 export class DeleteTaskService {
   /**
@@ -12,13 +13,13 @@ export class DeleteTaskService {
     // Проверка существования задачи
     const task = await TaskRepository.findById(taskId);
     if (!task) {
-      throw new Error('Задача не найдена');
+      throw new NotFoundError('Задача не найдена');
     }
 
     // Проверка прав доступа
     const isOwner = await TaskRepository.isOwner(taskId, userId);
     if (!isOwner) {
-      throw new Error('Нет прав для удаления этой задачи');
+      throw new ForbiddenError('Нет прав для удаления этой задачи');
     }
 
     // Удаление задачи

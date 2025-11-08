@@ -7,6 +7,17 @@ import { verifyToken } from '../../utils/jwt';
 import { errorResponse } from '../../utils/response';
 import { TokenPayload } from '../../types/auth/token-payload.type';
 
+// Расширяем тип Request для типобезопасности
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string;
+      userEmail?: string;
+      userRole?: string | null;
+    }
+  }
+}
+
 export const authenticate = (
   req: Request,
   res: Response,
@@ -27,9 +38,9 @@ export const authenticate = (
     const payload = verifyToken(token) as TokenPayload;
 
     // Добавляем данные пользователя в request
-    (req as any).userId = payload.userId;
-    (req as any).userEmail = payload.email;
-    (req as any).userRole = payload.role;
+    req.userId = payload.userId;
+    req.userEmail = payload.email;
+    req.userRole = payload.role;
 
     next();
   } catch (error: any) {

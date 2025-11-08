@@ -6,6 +6,7 @@ import { TaskRepository } from '../../repositories/task.repository';
 import { CategoryRepository } from '../../repositories/category.repository';
 import { CreateTaskRequestDto } from '../../types/tasks/task.request.dto';
 import { TaskResponseDto } from '../../types/tasks/task.response.dto';
+import { NotFoundError, ValidationError } from '../../utils/errors';
 
 export class CreateTaskService {
   /**
@@ -20,12 +21,12 @@ export class CreateTaskService {
     // Проверка существования категории
     const categoryExists = await CategoryRepository.exists(category_id);
     if (!categoryExists) {
-      throw new Error('Категория не найдена');
+      throw new NotFoundError('Категория не найдена');
     }
 
     // Валидация бюджета
     if (budget_min > budget_max) {
-      throw new Error('Минимальный бюджет не может быть больше максимального');
+      throw new ValidationError('Минимальный бюджет не может быть больше максимального');
     }
 
     // Создание задачи

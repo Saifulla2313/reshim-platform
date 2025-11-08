@@ -8,10 +8,11 @@ import { getTaskController } from '../../controllers/tasks/get-task.controller';
 import { listTasksController } from '../../controllers/tasks/list-tasks.controller';
 import { updateTaskController } from '../../controllers/tasks/update-task.controller';
 import { deleteTaskController } from '../../controllers/tasks/delete-task.controller';
-import { validateRequest } from '../../middlewares/validation/validate-request.middleware';
-import { authenticateToken } from '../../middlewares/auth/authenticate.middleware';
-import { createTaskSchema } from '../../validators/tasks/create-task.validator';
-import { updateTaskSchema } from '../../validators/tasks/update-task.validator';
+import { handleValidation } from '../../middlewares/validation/handle-validation.middleware';
+import { authenticate } from '../../middlewares/auth/authenticate.middleware';
+import { validateUUID } from '../../middlewares/validation/validate-uuid.middleware';
+import { createTaskValidator } from '../../validators/tasks/create-task.validator';
+import { updateTaskValidator } from '../../validators/tasks/update-task.validator';
 
 const router = Router();
 
@@ -27,7 +28,7 @@ router.get('/', listTasksController);
  * Получить задачу по ID
  * Public endpoint
  */
-router.get('/:id', getTaskController);
+router.get('/:id', validateUUID('id'), getTaskController);
 
 /**
  * POST /api/v1/tasks
@@ -36,8 +37,9 @@ router.get('/:id', getTaskController);
  */
 router.post(
   '/',
-  authenticateToken,
-  validateRequest(createTaskSchema),
+  authenticate,
+  createTaskValidator,
+  handleValidation,
   createTaskController
 );
 
@@ -48,8 +50,10 @@ router.post(
  */
 router.put(
   '/:id',
-  authenticateToken,
-  validateRequest(updateTaskSchema),
+  validateUUID('id'),
+  authenticate,
+  updateTaskValidator,
+  handleValidation,
   updateTaskController
 );
 
@@ -58,6 +62,6 @@ router.put(
  * Удалить задачу
  * Protected endpoint - требуется аутентификация и владение задачей
  */
-router.delete('/:id', authenticateToken, deleteTaskController);
+router.delete('/:id', validateUUID('id'), authenticate, deleteTaskController);
 
 export default router;

@@ -2,9 +2,10 @@
  * Валидатор для обновления задачи
  */
 
+import { Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 
-export const updateTaskSchema = Joi.object({
+const updateTaskSchema = Joi.object({
   title: Joi.string()
     .min(10)
     .max(200)
@@ -69,3 +70,20 @@ export const updateTaskSchema = Joi.object({
 }).min(1).messages({
   'object.min': 'Необходимо указать хотя бы одно поле для обновления',
 });
+
+export const updateTaskValidator = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const { error } = updateTaskSchema.validate(req.body, { abortEarly: false });
+  
+  if (error) {
+    (req as any).validationErrors = error.details.map(detail => ({
+      field: detail.path.join('.'),
+      message: detail.message,
+    }));
+  }
+  
+  next();
+};

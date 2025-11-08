@@ -117,7 +117,7 @@ app.use((req: Request, res: Response) => {
 });
 
 // Global error handler
-app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   logger.error('Unhandled error:', {
     error: err.message,
     stack: err.stack,
@@ -125,6 +125,17 @@ app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
     method: req.method,
   });
 
+  // Обработка кастомных операционных ошибок
+  if (err.isOperational) {
+    return sendError(
+      res,
+      err.message,
+      'An error occurred',
+      err.statusCode || 500
+    );
+  }
+
+  // Обработка неожиданных ошибок
   return sendError(
     res,
     appConfig.isDevelopment ? err.message : 'Internal server error',

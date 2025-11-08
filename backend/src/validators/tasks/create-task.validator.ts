@@ -2,9 +2,10 @@
  * Валидатор для создания задачи
  */
 
+import { Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 
-export const createTaskSchema = Joi.object({
+const createTaskSchema = Joi.object({
   title: Joi.string()
     .min(10)
     .max(200)
@@ -64,3 +65,20 @@ export const createTaskSchema = Joi.object({
       'string.max': 'Локация не должна превышать 200 символов',
     }),
 });
+
+export const createTaskValidator = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const { error } = createTaskSchema.validate(req.body, { abortEarly: false });
+  
+  if (error) {
+    (req as any).validationErrors = error.details.map(detail => ({
+      field: detail.path.join('.'),
+      message: detail.message,
+    }));
+  }
+  
+  next();
+};
