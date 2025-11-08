@@ -41,31 +41,23 @@ export class AcceptOfferService {
     try {
       await client.query('BEGIN');
 
-      // 6.1. Обновить статус отклика
-      await client.query(
-        `UPDATE offers 
-         SET status = 'accepted', accepted_at = NOW(), updated_at = NOW() 
-         WHERE id = $1`,
-        [offerId]
+      // 6.1. Обновить статус отклика на 'accepted'
+      await OfferRepository.updateStatusWithClient(client, offerId, 'accepted');
+
+      // 6.2. Обновить статус задачи на 'in_progress' и назначить исполнителя
+      await TaskRepository.updateStatusAndTaskerWithClient(
+        client,
+        task.id,
+        'in_progress',
+        offer.tasker_id
       );
 
-      // 6.2. Обновить задачу
-      await client.query(
-        `UPDATE tasks 
-         SET status = 'in_progress', assigned_tasker_id = $1, updated_at = NOW() 
-         WHERE id = $2`,
-        [offer.tasker_id, task.id]
-      );
-
-      // 6.3. Отклонить остальные отклики
-      await client.query(
-        `UPDATE offers 
-         SET status = 'rejected', 
-             rejected_at = NOW(), 
-             rejection_reason = 'Выбран другой исполнитель',
-             updated_at = NOW()
-         WHERE task_id = $1 AND id != $2 AND status = 'pending'`,
-        [task.id, offerId]
+      // 6.3. Отклонить все остальные отклики на эту задачу
+      await OfferRepository.rejectOtherOffersWithClient(
+        client,
+        task.id,
+        offerId,
+        'Выбран другой исполнитель'
       );
 
       await client.query('COMMIT');

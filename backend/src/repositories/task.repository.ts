@@ -263,4 +263,25 @@ export class TaskRepository {
     
     return result.rows[0].exists;
   }
+
+  /**
+   * Обновить статус задачи и исполнителя (для использования в транзакции)
+   */
+  static async updateStatusAndTaskerWithClient(
+    client: any,
+    taskId: string,
+    status: 'open' | 'in_progress' | 'completed' | 'cancelled',
+    assignedTaskerId?: string
+  ): Promise<void> {
+    const query = `
+      UPDATE tasks
+      SET 
+        status = $1,
+        assigned_tasker_id = $2,
+        updated_at = NOW()
+      WHERE id = $3
+    `;
+
+    await client.query(query, [status, assignedTaskerId || null, taskId]);
+  }
 }

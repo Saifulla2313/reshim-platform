@@ -179,23 +179,33 @@ export class OfferRepository {
       status === 'rejected' ? 'rejected_at' :
       'withdrawn_at';
 
-    const query = `
-      UPDATE offers
-      SET 
-        status = $1,
-        ${timestampField} = NOW(),
-        ${status === 'rejected' && additionalData?.rejection_reason 
-          ? 'rejection_reason = $3,' 
-          : ''
-        }
-        updated_at = NOW()
-      WHERE id = $2
-      RETURNING *
-    `;
+    let query: string;
+    let values: any[];
 
-    const values = status === 'rejected' && additionalData?.rejection_reason
-      ? [status, id, additionalData.rejection_reason]
-      : [status, id];
+    if (status === 'rejected' && additionalData?.rejection_reason) {
+      query = `
+        UPDATE offers
+        SET 
+          status = $1,
+          ${timestampField} = NOW(),
+          rejection_reason = $3,
+          updated_at = NOW()
+        WHERE id = $2
+        RETURNING *
+      `;
+      values = [status, id, additionalData.rejection_reason];
+    } else {
+      query = `
+        UPDATE offers
+        SET 
+          status = $1,
+          ${timestampField} = NOW(),
+          updated_at = NOW()
+        WHERE id = $2
+        RETURNING *
+      `;
+      values = [status, id];
+    }
 
     const result = await pool.query<Offer>(query, values);
     return result.rows[0];
@@ -222,5 +232,54 @@ export class OfferRepository {
     `;
 
     await pool.query(query, [taskId, exceptOfferId, reason]);
+  }
+
+  /**
+   * Обновить статус отклика (для использования в транзакции)
+   */
+  static async updateStatusWithClient(
+    client: any,
+    id: string,
+    status: 'accepted' | 'rejected' | 'withdrawn'
+  ): Promise<void> {
+    const timestampField = 
+      status === 'accepted' ? 'accepted_at' :
+      status === 'rejected' ? 'rejected_at' :
+      'withdrawn_at';
+
+    const query = `
+      UPDATE offers
+      SET 
+        status = $1,
+        ${timestampField} = NOW(),
+        updated_at = NOW()
+      WHERE id = $2
+    `;
+
+    await client.query(query, [status, id]);
+  }
+
+  /**
+   * Отклонить остальные отклики (для использования в транзакции)
+   */
+  static async rejectOtherOffersWithClient(
+    client: any,
+    taskId: string,
+    exceptOfferId: string,
+    reason: string = 'Выбран другой исполнитель'
+  ): Promise<void> {
+    const query = `
+      UPDATE offers
+      SET 
+        status = 'rejected',
+        rejected_at = NOW(),
+        rejection_reason = $3,
+        updated_at = NOW()
+      WHERE task_id = $1 
+        AND id != $2 
+        AND status = 'pending'
+    `;
+
+    await client.query(query, [taskId, exceptOfferId, reason]);
   }
 }
