@@ -15,9 +15,9 @@ const poolConfig: PoolConfig = {
   user: process.env.PGUSER || process.env.DB_USER || 'postgres',
   password: process.env.PGPASSWORD || process.env.DB_PASSWORD || '',
   ssl: process.env.PGHOST ? { rejectUnauthorized: false } : (process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false),
-  min: parseInt(process.env.DB_POOL_MIN || '2'),
-  max: parseInt(process.env.DB_POOL_MAX || '10'),
-  idleTimeoutMillis: 30000,
+  min: 1, // Уменьшаем минимум соединений для Neon
+  max: 5, // Уменьшаем максимум соединений
+  idleTimeoutMillis: 10000, // Уменьшаем timeout до 10 сек
   connectionTimeoutMillis: 10000,
 };
 
@@ -27,7 +27,7 @@ export const pool = new Pool(poolConfig);
 // Обработка ошибок пула
 pool.on('error', (err) => {
   console.error('Unexpected error on idle client', err);
-  process.exit(-1);
+  // НЕ убиваем процесс - pool автоматически переподключится
 });
 
 // Функция для проверки подключения к БД
