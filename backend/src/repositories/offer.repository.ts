@@ -1,0 +1,226 @@
+/**
+ * Repository для работы с откликами
+ */
+
+import { pool } from '../config/database';
+import { Offer } from '../types/offers/offer.type';
+
+export class OfferRepository {
+  /**
+   * Создать отклик
+   */
+  static async create(data: {
+    task_id: string;
+    tasker_id: string;
+    price: number;
+    description: string;
+    estimated_time?: string;
+  }): Promise<Offer> {
+    const query = `
+      INSERT INTO offers (task_id, tasker_id, price, description, estimated_time)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `;
+    
+    const values = [
+      data.task_id,
+      data.tasker_id,
+      data.price,
+      data.description,
+      data.estimated_time || null,
+    ];
+    
+    const result = await pool.query<Offer>(query, values);
+    return result.rows[0];
+  }
+
+  /**
+   * Найти отклик по ID
+   */
+  static async findById(id: string): Promise<Offer | null> {
+    const query = 'SELECT * FROM offers WHERE id = $1';
+    const result = await pool.query<Offer>(query, [id]);
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Найти отклик по ID с данными исполнителя
+   */
+  static async findByIdWithTasker(id: string): Promise<any | null> {
+    const query = `
+      SELECT 
+        o.*,
+        u.name as tasker_name,
+        u.avatar_url as tasker_avatar,
+        u.rating as tasker_rating,
+        u.reviews_count as tasker_reviews_count,
+        u.completed_tasks as tasker_completed_tasks
+      FROM offers o
+      JOIN users u ON o.tasker_id = u.id
+      WHERE o.id = $1
+    `;
+    
+    const result = await pool.query(query, [id]);
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Получить все отклики на задачу
+   */
+  static async findByTaskId(taskId: string): Promise<any[]> {
+    const query = `
+      SELECT 
+        o.*,
+        u.name as tasker_name,
+        u.avatar_url as tasker_avatar,
+        u.rating as tasker_rating,
+        u.reviews_count as tasker_reviews_count,
+        u.completed_tasks as tasker_completed_tasks
+      FROM offers o
+      JOIN users u ON o.tasker_id = u.id
+      WHERE o.task_id = $1
+      ORDER BY o.created_at DESC
+    `;
+    
+    const result = await pool.query(query, [taskId]);
+    return result.rows;
+  }
+
+  /**
+   * Получить отклики пользователя
+   */
+  static async findByTaskerId(
+    taskerId: string,
+    filters?: {
+      status?: string;
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<{ offers: any[]; total: number }> {
+    const page = filters?.page || 1;
+    const limit = filters?.limit || 10;
+    const offset = (page - 1) * limit;
+
+    let whereConditions = ['o.tasker_id = $1'];
+    let queryParams: any[] = [taskerId];
+    let paramIndex = 2;
+
+    if (filters?.status) {
+      whereConditions.push(`o.status = $${paramIndex}`);
+      queryParams.push(filters.status);
+      paramIndex++;
+    }
+
+    const whereClause = whereConditions.join(' AND ');
+
+    const query = `
+      SELECT 
+        o.*,
+        t.id as task_id,
+        t.title as task_title,
+        t.status as task_status,
+        t.author_id as task_author_id,
+        u.name as task_author_name
+      FROM offers o
+      JOIN tasks t ON o.task_id = t.id
+      JOIN users u ON t.author_id = u.id
+      WHERE ${whereClause}
+      ORDER BY o.created_at DESC
+      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+    `;
+
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM offers o
+      WHERE ${whereClause}
+    `;
+
+    const [offersResult, countResult] = await Promise.all([
+      pool.query(query, [...queryParams, limit, offset]),
+      pool.query(countQuery, queryParams),
+    ]);
+
+    return {
+      offers: offersResult.rows,
+      total: parseInt(countResult.rows[0].total),
+    };
+  }
+
+  /**
+   * Проверить существует ли отклик от данного исполнителя на задачу
+   */
+  static async existsByTaskAndTasker(
+    taskId: string,
+    taskerId: string
+  ): Promise<boolean> {
+    const query = `
+      SELECT EXISTS(
+        SELECT 1 FROM offers 
+        WHERE task_id = $1 AND tasker_id = $2
+      ) as exists
+    `;
+    
+    const result = await pool.query(query, [taskId, taskerId]);
+    return result.rows[0].exists;
+  }
+
+  /**
+   * Обновить статус отклика
+   */
+  static async updateStatus(
+    id: string,
+    status: 'accepted' | 'rejected' | 'withdrawn',
+    additionalData?: {
+      rejection_reason?: string;
+    }
+  ): Promise<Offer> {
+    const timestampField = 
+      status === 'accepted' ? 'accepted_at' :
+      status === 'rejected' ? 'rejected_at' :
+      'withdrawn_at';
+
+    const query = `
+      UPDATE offers
+      SET 
+        status = $1,
+        ${timestampField} = NOW(),
+        ${status === 'rejected' && additionalData?.rejection_reason 
+          ? 'rejection_reason = $3,' 
+          : ''
+        }
+        updated_at = NOW()
+      WHERE id = $2
+      RETURNING *
+    `;
+
+    const values = status === 'rejected' && additionalData?.rejection_reason
+      ? [status, id, additionalData.rejection_reason]
+      : [status, id];
+
+    const result = await pool.query<Offer>(query, values);
+    return result.rows[0];
+  }
+
+  /**
+   * Отклонить все остальные отклики на задачу
+   */
+  static async rejectOtherOffers(
+    taskId: string,
+    exceptOfferId: string,
+    reason: string = 'Выбран другой исполнитель'
+  ): Promise<void> {
+    const query = `
+      UPDATE offers
+      SET 
+        status = 'rejected',
+        rejected_at = NOW(),
+        rejection_reason = $3,
+        updated_at = NOW()
+      WHERE task_id = $1 
+        AND id != $2 
+        AND status = 'pending'
+    `;
+
+    await pool.query(query, [taskId, exceptOfferId, reason]);
+  }
+}
