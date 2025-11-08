@@ -2,9 +2,10 @@
  * Валидаторы для откликов
  */
 
+import { Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 
-export const createOfferValidator = Joi.object({
+const createOfferSchema = Joi.object({
   price: Joi.number()
     .positive()
     .required()
@@ -33,7 +34,7 @@ export const createOfferValidator = Joi.object({
     }),
 });
 
-export const rejectOfferValidator = Joi.object({
+const rejectOfferSchema = Joi.object({
   rejection_reason: Joi.string()
     .max(500)
     .optional()
@@ -44,47 +45,36 @@ export const rejectOfferValidator = Joi.object({
     }),
 });
 
-export const listOffersQueryValidator = Joi.object({
-  status: Joi.string()
-    .valid('pending', 'accepted', 'rejected', 'withdrawn')
-    .optional()
-    .messages({
-      'any.only': 'Недопустимый статус',
-    }),
-  page: Joi.number()
-    .integer()
-    .min(1)
-    .optional()
-    .default(1)
-    .messages({
-      'number.base': 'Страница должна быть числом',
-      'number.integer': 'Страница должна быть целым числом',
-      'number.min': 'Страница должна быть >= 1',
-    }),
-  limit: Joi.number()
-    .integer()
-    .min(1)
-    .max(100)
-    .optional()
-    .default(10)
-    .messages({
-      'number.base': 'Лимит должен быть числом',
-      'number.integer': 'Лимит должен быть целым числом',
-      'number.min': 'Лимит должен быть >= 1',
-      'number.max': 'Лимит должен быть <= 100',
-    }),
-  sortBy: Joi.string()
-    .valid('created_at', 'price')
-    .optional()
-    .default('created_at')
-    .messages({
-      'any.only': 'Недопустимое поле для сортировки',
-    }),
-  sortOrder: Joi.string()
-    .valid('asc', 'desc')
-    .optional()
-    .default('desc')
-    .messages({
-      'any.only': 'Недопустимый порядок сортировки',
-    }),
-});
+export const createOfferValidator = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const { error } = createOfferSchema.validate(req.body, { abortEarly: false });
+  
+  if (error) {
+    (req as any).validationErrors = error.details.map(detail => ({
+      field: detail.path.join('.'),
+      message: detail.message,
+    }));
+  }
+  
+  next();
+};
+
+export const rejectOfferValidator = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const { error } = rejectOfferSchema.validate(req.body, { abortEarly: false });
+  
+  if (error) {
+    (req as any).validationErrors = error.details.map(detail => ({
+      field: detail.path.join('.'),
+      message: detail.message,
+    }));
+  }
+  
+  next();
+};

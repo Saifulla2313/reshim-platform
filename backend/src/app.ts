@@ -91,15 +91,15 @@ app.get(`/api/${appConfig.apiVersion}`, (_req: Request, res: Response) => {
 // Подключение маршрутов
 import authRoutes from './routes/auth/auth.routes';
 import taskRoutes from './routes/tasks/task.routes';
+import offerRoutes from './routes/offers/offer.routes';
 // import userRoutes from './routes/user.routes';
-// import offerRoutes from './routes/offer.routes';
 // import reviewRoutes from './routes/review.routes';
 // import categoryRoutes from './routes/category.routes';
 
 app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
 app.use(`/api/${appConfig.apiVersion}/tasks`, taskRoutes);
+app.use(`/api/${appConfig.apiVersion}`, offerRoutes);
 // app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
-// app.use(`/api/${appConfig.apiVersion}/offers`, offerRoutes);
 // app.use(`/api/${appConfig.apiVersion}/reviews`, reviewRoutes);
 // app.use(`/api/${appConfig.apiVersion}/categories`, categoryRoutes);
 
