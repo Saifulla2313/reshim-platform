@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Clock
 } from "lucide-react";
+import { tasksApi, Task as APITask } from "@/lib/api";
 import {
   Select,
   SelectContent,
@@ -42,87 +43,7 @@ interface Task {
   category: string;
 }
 
-// Моковые данные
-const mockTasks: Task[] = [
-  {
-    id: "1",
-    title: "Сборка мебели IKEA",
-    description: "Нужно собрать шкаф-купе и две тумбочки. Все инструменты есть.",
-    price: 3000,
-    priceType: "fixed",
-    deadline: "2025-10-25",
-    location: "Москва, Чертаново",
-    offersCount: 12,
-    status: "open",
-    postedDate: "2025-10-19",
-    category: "repair"
-  },
-  {
-    id: "2",
-    title: "Доставка документов",
-    description: "Забрать документы из офиса и доставить в другой район.",
-    price: 500,
-    priceType: "fixed",
-    deadline: "2025-10-20",
-    location: "Москва, Центр",
-    offersCount: 8,
-    status: "open",
-    postedDate: "2025-10-19",
-    category: "delivery"
-  },
-  {
-    id: "3",
-    title: "Репетитор по математике",
-    description: "Подготовка к ЕГЭ, требуется 2 занятия в неделю.",
-    price: 1500,
-    priceType: "hourly",
-    deadline: "2025-11-01",
-    location: "Москва, Тверская",
-    offersCount: 5,
-    status: "open",
-    postedDate: "2025-10-18",
-    category: "education"
-  },
-  {
-    id: "4",
-    title: "Уборка квартиры",
-    description: "Генеральная уборка двухкомнатной квартиры. Все средства предоставлю.",
-    price: 2500,
-    priceType: "fixed",
-    deadline: "2025-10-22",
-    location: "Москва, Крылатское",
-    offersCount: 15,
-    status: "in_progress",
-    postedDate: "2025-10-17",
-    category: "cleaning"
-  },
-  {
-    id: "5",
-    title: "Разработка логотипа",
-    description: "Нужен логотип для стартапа в сфере технологий.",
-    price: 8000,
-    priceType: "fixed",
-    deadline: "2025-10-30",
-    location: "Удаленно",
-    offersCount: 23,
-    status: "open",
-    postedDate: "2025-10-19",
-    category: "media"
-  },
-  {
-    id: "6",
-    title: "Настройка компьютера",
-    description: "Установка программ, настройка системы, удаление вирусов.",
-    price: 1200,
-    priceType: "hourly",
-    deadline: "2025-10-21",
-    location: "Москва, Выхино",
-    offersCount: 7,
-    status: "open",
-    postedDate: "2025-10-18",
-    category: "it"
-  }
-];
+// Моки удалены - данные загружаются через API
 
 interface TaskListProps {
   categoryId?: string;
@@ -132,14 +53,51 @@ interface TaskListProps {
 }
 
 export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: TaskListProps) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [sortBy, setSortBy] = useState<string>("date");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priceRange, setPriceRange] = useState<number[]>([0, 10000]);
   const [currentPage, setCurrentPage] = useState(1);
   const tasksPerPage = 10;
 
+  useEffect(() => {
+    const loadTasks = async () => {
+      try {
+        setIsLoading(true);
+        const response = await tasksApi.getTasks({
+          category_id: categoryId,
+          status: "open",
+          limit: 100,
+        });
+        
+        const mappedTasks: Task[] = response.data.tasks.map(task => ({
+          id: task.id,
+          title: task.title,
+          description: task.description,
+          price: task.budget,
+          priceType: "fixed",
+          deadline: task.created_at,
+          location: task.location || "",
+          offersCount: 0,
+          status: task.status as any,
+          postedDate: task.created_at,
+          category: task.category_id,
+        }));
+        
+        setTasks(mappedTasks);
+      } catch (error) {
+        console.error("Ошибка загрузки задач:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadTasks();
+  }, [categoryId]);
+
   // Фильтрация задач
-  const filteredTasks = mockTasks.filter(task => {
+  const filteredTasks = tasks.filter(task => {
     if (categoryId && task.category !== categoryId) return false;
     if (statusFilter !== "all" && task.status !== statusFilter) return false;
     if (task.price < priceRange[0] || task.price > priceRange[1]) return false;

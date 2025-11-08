@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { offersApi } from "@/lib/api";
 import {
   ArrowLeft,
   Star,
@@ -146,8 +147,40 @@ interface MyOffersProps {
 }
 
 export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
-  const [taskerOffers] = useState<TaskerOffer[]>(mockTaskerOffers);
+  const [taskerOffers, setTaskerOffers] = useState<TaskerOffer[]>([]);
   const [posterOffers] = useState<PosterOffer[]>(mockPosterOffers);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadOffers = async () => {
+      try {
+        setIsLoading(true);
+        const response = await offersApi.getMyOffers();
+        
+        const mappedOffers: TaskerOffer[] = response.data.map(offer => ({
+          id: offer.id,
+          taskId: offer.task_id,
+          taskTitle: offer.task_title || "Задача",
+          taskCategory: "",
+          taskLocation: "",
+          taskDeadline: offer.created_at,
+          authorName: "Заказчик",
+          myPrice: offer.proposed_price,
+          myComment: offer.message,
+          status: offer.status as any,
+          createdAt: offer.created_at,
+        }));
+        
+        setTaskerOffers(mappedOffers);
+      } catch (error) {
+        console.error("Ошибка загрузки откликов:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadOffers();
+  }, []);
 
   const getOfferStatusBadge = (status: TaskerOffer["status"]) => {
     switch (status) {

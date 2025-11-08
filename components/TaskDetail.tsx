@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
+import { tasksApi, offersApi } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -118,11 +119,89 @@ interface TaskDetailProps {
 }
 
 export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
-  const [task] = useState<TaskDetailData>(mockTaskDetail);
+  const [task, setTask] = useState<TaskDetailData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isOfferDialogOpen, setIsOfferDialogOpen] = useState(false);
   const [offerPrice, setOfferPrice] = useState("");
   const [offerDescription, setOfferDescription] = useState("");
   const [offerTime, setOfferTime] = useState("");
+
+  useEffect(() => {
+    const loadTaskData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const taskResponse = await tasksApi.getTaskById(taskId);
+        
+        const taskData: TaskDetailData = {
+          id: taskResponse.data.id,
+          title: taskResponse.data.title,
+          description: taskResponse.data.description,
+          price: taskResponse.data.budget,
+          priceType: "fixed",
+          deadline: taskResponse.data.created_at,
+          location: taskResponse.data.location || "",
+          status: taskResponse.data.status as any,
+          category: taskResponse.data.category_id,
+          categoryName: taskResponse.data.category_name || "",
+          postedDate: taskResponse.data.created_at,
+          authorId: taskResponse.data.poster_id,
+          authorName: taskResponse.data.poster_name || "Пользователь",
+          authorRating: taskResponse.data.poster_rating || 0,
+          authorReviewsCount: 0,
+          offers: [],
+        };
+
+        if (taskResponse.data.poster_id === currentUserId) {
+          try {
+            const offersResponse = await offersApi.getTaskOffers(taskId);
+            taskData.offers = offersResponse.data.map((offer) => ({
+              id: offer.id,
+              taskerId: offer.tasker_id,
+              taskerName: offer.tasker_name || "Исполнитель",
+              taskerRating: offer.tasker_rating || 0,
+              taskerReviewsCount: 0,
+              taskerCompletedTasks: 0,
+              price: offer.proposed_price,
+              description: offer.message,
+              estimatedTime: "",
+              createdAt: offer.created_at,
+            }));
+          } catch (err) {
+            console.error("Ошибка загрузки откликов:", err);
+          }
+        }
+
+        setTask(taskData);
+      } catch (err: any) {
+        console.error("Ошибка загрузки задачи:", err);
+        setError(err.error || "Не удалось загрузить задачу");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadTaskData();
+  }, [taskId, currentUserId]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <p className="text-gray-600">Загрузка...</p>
+      </div>
+    );
+  }
+
+  if (error || !task) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4">
+        <p className="text-gray-600">{error || "Задача не найдена"}</p>
+        <Button onClick={onBack}>Назад</Button>
+      </div>
+    );
+  }
 
   const isAuthor = task.authorId === currentUserId;
 

@@ -15,7 +15,9 @@ import {
   Camera, 
   Car, 
   Scale,
-  MoreHorizontal
+  MoreHorizontal,
+  MapPin,
+  Clock
 } from "lucide-react";
 
 interface Category {
@@ -23,6 +25,17 @@ interface Category {
   name: string;
   icon: typeof Wrench;
   count: number;
+}
+
+interface Task {
+  id: string;
+  title: string;
+  description: string;
+  budget: number;
+  location?: string;
+  created_at: string;
+  poster_name?: string;
+  category_name?: string;
 }
 
 const categories: Category[] = [
@@ -44,14 +57,38 @@ interface HomePageProps {
   onCreateTask: () => void;
   onViewOffers?: () => void;
   onViewProfile?: () => void;
+  onTaskClick?: (taskId: string) => void;
+  recentTasks?: Task[];
+  isLoadingTasks?: boolean;
 }
 
-export function HomePage({ onCategoryClick, onCreateTask, onViewOffers, onViewProfile }: HomePageProps) {
+export function HomePage({ 
+  onCategoryClick, 
+  onCreateTask, 
+  onViewOffers, 
+  onViewProfile,
+  onTaskClick,
+  recentTasks = [],
+  isLoadingTasks = false
+}: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredCategories = categories.filter(category =>
     category.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 60) return `${diffMins} мин назад`;
+    if (diffHours < 24) return `${diffHours} ч назад`;
+    return `${diffDays} дн назад`;
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -88,6 +125,55 @@ export function HomePage({ onCategoryClick, onCreateTask, onViewOffers, onViewPr
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-6">
+        {/* Recent Tasks Section */}
+        {recentTasks.length > 0 && (
+          <div className="mb-8">
+            <div className="mb-4">
+              <h2 className="text-xl mb-2">Последние задания</h2>
+              <p className="text-gray-600">Свежие предложения от заказчиков</p>
+            </div>
+            
+            <div className="space-y-3">
+              {isLoadingTasks ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">Загрузка...</p>
+                </div>
+              ) : (
+                recentTasks.slice(0, 5).map((task) => (
+                  <Card
+                    key={task.id}
+                    className="p-4 cursor-pointer hover:shadow-md transition-shadow"
+                    onClick={() => onTaskClick && onTaskClick(task.id)}
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-base font-semibold text-gray-900">{task.title}</h3>
+                      <span className="text-lg font-bold text-blue-600">{task.budget} ₽</span>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
+                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                      {task.location && (
+                        <div className="flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          <span>{task.location}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{formatDate(task.created_at)}</span>
+                      </div>
+                      {task.category_name && (
+                        <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">
+                          {task.category_name}
+                        </span>
+                      )}
+                    </div>
+                  </Card>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="mb-6">
           <h2 className="text-xl mb-2">Категории услуг</h2>
           <p className="text-gray-600">Выберите категорию или создайте своё задание</p>
