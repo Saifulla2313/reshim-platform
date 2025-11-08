@@ -4,6 +4,7 @@
 
 import { Pool, PoolConfig } from 'pg';
 import dotenv from 'dotenv';
+import logger from '../utils/logger';
 
 dotenv.config();
 
@@ -25,8 +26,23 @@ const poolConfig: PoolConfig = {
 export const pool = new Pool(poolConfig);
 
 // Обработка ошибок пула
-pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
+pool.on('error', (err: any) => {
+  // Код 57P01 - это нормальное поведение Neon PostgreSQL
+  // (автоматическое закрытие неактивных соединений через 5 минут)
+  if (err.code === '57P01') {
+    logger.debug('Neon PostgreSQL закрыл неактивное соединение (это нормально)', {
+      code: err.code,
+      message: err.message
+    });
+    return;
+  }
+
+  // Для остальных ошибок логируем как error
+  logger.error('Неожиданная ошибка в пуле соединений', {
+    code: err.code,
+    message: err.message,
+    stack: err.stack
+  });
   // НЕ убиваем процесс - pool автоматически переподключится
 });
 

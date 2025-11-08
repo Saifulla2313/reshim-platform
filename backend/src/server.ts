@@ -32,24 +32,32 @@ const startServer = async (): Promise<void> => {
     const gracefulShutdown = async (signal: string): Promise<void> => {
       logger.info(`${signal} received. Starting graceful shutdown...`);
       
-      server.close(async () => {
-        logger.info('HTTP server closed');
-        
-        try {
-          await closePool();
-          logger.info('Database connections closed');
-          process.exit(0);
-        } catch (error) {
-          logger.error('Error during shutdown:', error);
-          process.exit(1);
-        }
-      });
+      // Force shutdown after 3 seconds if not completed
+      const forceShutdownTimer = setTimeout(() => {
+        logger.warn('Forced shutdown after timeout');
+        process.exit(0);
+      }, 3000);
 
-      // Force shutdown after 10 seconds
-      setTimeout(() => {
-        logger.error('Forced shutdown after timeout');
+      try {
+        // Закрываем HTTP сервер
+        await new Promise<void>((resolve) => {
+          server.close(() => {
+            logger.info('HTTP server closed');
+            resolve();
+          });
+        });
+
+        // Закрываем пул базы данных
+        await closePool();
+        logger.info('Database connections closed');
+        
+        clearTimeout(forceShutdownTimer);
+        process.exit(0);
+      } catch (error) {
+        logger.error('Error during shutdown:', error);
+        clearTimeout(forceShutdownTimer);
         process.exit(1);
-      }, 10000);
+      }
     };
 
     // Handle shutdown signals
