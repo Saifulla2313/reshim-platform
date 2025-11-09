@@ -39,17 +39,17 @@ interface Category {
 }
 
 const categoryIconMap: Record<string, typeof Wrench> = {
-  "Ремонт и строительство": Wrench,
-  "Доставка": Package,
-  "Курьерские поручения": Bike,
-  "Уборка": Sparkles,
-  "Репетиторы и обучение": GraduationCap,
-  "IT и цифровые услуги": Laptop,
-  "Красота и здоровье": Heart,
-  "Фото / Видео / Дизайн": Camera,
+  "IT и разработка": Laptop,
   "Автоуслуги": Car,
-  "Юридические и финансовые": Scale,
+  "Доставка": Package,
+  "Красота и здоровье": Heart,
+  "Курьерские услуги": Bike,
   "Прочее": MoreHorizontal,
+  "Ремонт": Wrench,
+  "Репетиторство": GraduationCap,
+  "Уборка": Sparkles,
+  "Фото и видео": Camera,
+  "Юридические услуги": Scale,
 };
 
 interface HomePageProps {
