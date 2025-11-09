@@ -3,6 +3,7 @@ import { Register } from "@/components/Register";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useState } from "react";
+import { authApi } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,32 +16,21 @@ export default function RegisterPage() {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:8000/api/v1/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ name, email, password }),
+      const response = await authApi.register({ 
+        full_name: name, 
+        email, 
+        password,
+        role: "both"
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        const errorMsg = data.error || "Ошибка регистрации";
-        setError(errorMsg);
-        alert(errorMsg);
-        setIsLoading(false);
-        return;
-      }
-
       // Сохраняем токен и данные пользователя
-      localStorage.setItem("token", data.data.token);
-      localStorage.setItem("user", JSON.stringify(data.data.user));
+      localStorage.setItem("token", response.data.token);
+      localStorage.setItem("user", JSON.stringify(response.data.user));
       
       setIsAuthenticated(true);
       router.push("/onboarding");
-    } catch (err) {
-      const errorMsg = "Ошибка соединения с сервером";
+    } catch (err: any) {
+      const errorMsg = err.message || "Ошибка соединения с сервером";
       setError(errorMsg);
       alert(errorMsg);
       setIsLoading(false);

@@ -3,6 +3,7 @@ import { Login } from "@/components/Login";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useState } from "react";
+import { authApi } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,32 +16,16 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:8000/api/v1/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const errorMsg = data.error || "Ошибка входа";
-        setError(errorMsg);
-        alert(errorMsg);
-        setIsLoading(false);
-        return;
-      }
+      const response = await authApi.login({ email, password });
 
       // Сохраняем токен и данные пользователя
-      localStorage.setItem("token", data.data.token);
-      localStorage.setItem("user", JSON.stringify(data.data.user));
+      localStorage.setItem("token", response.data.token);
+      localStorage.setItem("user", JSON.stringify(response.data.user));
       
       setIsAuthenticated(true);
       router.push("/onboarding");
-    } catch (err) {
-      const errorMsg = "Ошибка соединения с сервером";
+    } catch (err: any) {
+      const errorMsg = err.message || "Ошибка соединения с сервером";
       setError(errorMsg);
       alert(errorMsg);
       setIsLoading(false);
