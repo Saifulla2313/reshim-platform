@@ -3,27 +3,7 @@
  */
 
 import { pool } from '../config/database';
-import { UserRole } from '../types';
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  password_hash: string;
-  phone?: string;
-  role: UserRole;
-  avatar_url?: string;
-  bio?: string;
-  location?: string;
-  rating: number;
-  reviews_count: number;
-  completed_tasks: number;
-  email_verified: boolean;
-  is_active: boolean;
-  last_login_at?: Date;
-  created_at: Date;
-  updated_at: Date;
-}
+import { User } from '../types';
 
 export class UserRepository {
   /**
@@ -132,8 +112,8 @@ export class UserRepository {
     const query = `
       SELECT 
         id, name, email, phone, role, avatar_url, bio, location,
-        rating, reviews_count, completed_tasks, email_verified,
-        is_active, last_login_at, created_at, updated_at
+        rating, completed_tasks_count as completed_tasks, is_verified,
+        has_completed_onboarding, created_at, updated_at
       FROM users 
       WHERE id = $1
     `;

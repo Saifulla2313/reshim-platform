@@ -7,6 +7,7 @@ import { registerController } from '../../controllers/auth/register.controller';
 import { loginController } from '../../controllers/auth/login.controller';
 import { meController } from '../../controllers/auth/me.controller';
 import { logoutController } from '../../controllers/auth/logout.controller';
+import { completeOnboardingController } from '../../controllers/auth/complete-onboarding.controller';
 import { registerValidator } from '../../validators/auth/register.validator';
 import { loginValidator } from '../../validators/auth/login.validator';
 import { handleValidation } from '../../middlewares/validation/handle-validation.middleware';
@@ -43,5 +44,6 @@ router.post(
 // Защищенные маршруты (требуют JWT токен)
 router.get('/me', authenticate, meController);
 router.post('/logout', authenticate, logoutController);
+router.post('/complete-onboarding', authenticate, completeOnboardingController);
 
 export default router;

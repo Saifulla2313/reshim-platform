@@ -64,16 +64,24 @@ const startServer = async (): Promise<void> => {
     process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
     process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
-    // Handle uncaught exceptions
+    // Handle uncaught exceptions (НЕ падаем, логируем и продолжаем)
     process.on('uncaughtException', (error: Error) => {
-      logger.error('Uncaught Exception:', error);
-      gracefulShutdown('uncaughtException');
+      logger.error('Uncaught Exception - Server continues running:', {
+        service: 'reshim-backend',
+        error: error.message,
+        stack: error.stack,
+      });
+      // Сервер продолжает работать
     });
 
-    // Handle unhandled promise rejections
+    // Handle unhandled promise rejections (НЕ падаем, логируем и продолжаем)
     process.on('unhandledRejection', (reason: any) => {
-      logger.error('Unhandled Rejection:', reason);
-      gracefulShutdown('unhandledRejection');
+      logger.error('Unhandled Rejection - Server continues running:', {
+        service: 'reshim-backend',
+        reason: reason?.message || reason,
+        stack: reason?.stack,
+      });
+      // Сервер продолжает работать
     });
 
   } catch (error) {

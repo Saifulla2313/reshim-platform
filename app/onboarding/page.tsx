@@ -6,6 +6,7 @@ import { OnboardingFeatures } from "@/components/OnboardingFeatures";
 import { OnboardingRoleSelection } from "@/components/OnboardingRoleSelection";
 import { OnboardingComplete } from "@/components/OnboardingComplete";
 import { useApp } from "@/context/AppContext";
+import { onboardingApi } from "@/lib/api";
 
 type Step = "welcome" | "features" | "role" | "complete";
 
@@ -30,7 +31,15 @@ export default function OnboardingPage() {
     return (
       <OnboardingComplete
         role={selectedRole}
-        onComplete={() => router.push("/home")}
+        onComplete={async () => {
+          try {
+            await onboardingApi.completeOnboarding();
+            router.push("/home");
+          } catch (error) {
+            console.error("Ошибка завершения онбординга:", error);
+            router.push("/home");
+          }
+        }}
         onBack={() => setStep("role")}
       />
     );

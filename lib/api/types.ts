@@ -23,6 +23,7 @@ export interface User {
   rating: number;
   completed_tasks: number;
   avatar_url?: string;
+  hasCompletedOnboarding: boolean;
   created_at: string;
 }
 

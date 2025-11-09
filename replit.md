@@ -44,6 +44,11 @@ The application supports three user roles:
 - ✅ Custom error handling (400, 403, 404) with typed error classes
 - ✅ UUID validation middleware preventing 500 errors
 - ✅ Backend stability improvements (PostgreSQL error handling, graceful shutdown)
+- ✅ **Global error handlers** - Server never crashes on uncaught exceptions/rejections (November 9, 2025)
+  - ✅ Express middleware error handler - catches all route errors
+  - ✅ uncaughtException handler - logs and continues running
+  - ✅ unhandledRejection handler - logs and continues running
+- ✅ **Onboarding tracking** - has_completed_onboarding field added to User model (November 9, 2025)
 
 **API Endpoints Ready:**
 - ✅ POST /api/v1/auth/register - User registration

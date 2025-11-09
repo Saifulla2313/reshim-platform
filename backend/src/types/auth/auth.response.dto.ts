@@ -13,6 +13,7 @@ export interface UserResponseDto {
   rating: number;
   reviewsCount: number;
   completedTasks: number;
+  hasCompletedOnboarding: boolean;
   createdAt: Date;
 }
 

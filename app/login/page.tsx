@@ -23,7 +23,13 @@ export default function LoginPage() {
       localStorage.setItem("user", JSON.stringify(response.data.user));
       
       setIsAuthenticated(true);
-      router.push("/onboarding");
+      
+      // Проверяем, прошел ли пользователь онбординг
+      if (response.data.user.hasCompletedOnboarding) {
+        router.push("/home");
+      } else {
+        router.push("/onboarding");
+      }
     } catch (err: any) {
       const errorMsg = err.message || "Ошибка соединения с сервером";
       setError(errorMsg);

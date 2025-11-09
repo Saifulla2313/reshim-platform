@@ -21,6 +21,7 @@ export interface User {
   rating: number;
   completed_tasks_count: number;
   is_verified: boolean;
+  has_completed_onboarding: boolean;
   created_at: Date;
   updated_at: Date;
 }

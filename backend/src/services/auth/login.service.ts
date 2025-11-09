@@ -21,11 +21,6 @@ export class LoginService {
       throw new Error('Неверный email или пароль');
     }
 
-    // Проверка активности аккаунта
-    if (!user.is_active) {
-      throw new Error('Аккаунт деактивирован');
-    }
-
     // Проверка пароля
     const isPasswordValid = await comparePassword(password, user.password_hash);
     if (!isPasswordValid) {
@@ -51,8 +46,9 @@ export class LoginService {
         role: user.role,
         avatar: user.avatar_url,
         rating: parseFloat(user.rating as any) || 0,
-        reviewsCount: user.reviews_count,
-        completedTasks: user.completed_tasks,
+        reviewsCount: 0,
+        completedTasks: user.completed_tasks_count || 0,
+        hasCompletedOnboarding: user.has_completed_onboarding || false,
         createdAt: user.created_at,
       },
       token,
