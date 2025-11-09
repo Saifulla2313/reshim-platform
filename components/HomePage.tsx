@@ -20,13 +20,6 @@ import {
   Clock
 } from "lucide-react";
 
-interface Category {
-  id: string;
-  name: string;
-  icon: typeof Wrench;
-  count: number;
-}
-
 interface Task {
   id: string;
   title: string;
@@ -38,27 +31,34 @@ interface Task {
   category_name?: string;
 }
 
-const categories: Category[] = [
-  { id: "repair", name: "Ремонт и строительство", icon: Wrench, count: 234 },
-  { id: "delivery", name: "Доставка", icon: Package, count: 156 },
-  { id: "courier", name: "Курьерские поручения", icon: Bike, count: 89 },
-  { id: "cleaning", name: "Уборка", icon: Sparkles, count: 178 },
-  { id: "education", name: "Репетиторы и обучение", icon: GraduationCap, count: 145 },
-  { id: "it", name: "IT и цифровые услуги", icon: Laptop, count: 267 },
-  { id: "beauty", name: "Красота и здоровье", icon: Heart, count: 92 },
-  { id: "media", name: "Фото / Видео / Дизайн", icon: Camera, count: 103 },
-  { id: "auto", name: "Автоуслуги", icon: Car, count: 67 },
-  { id: "legal", name: "Юридические и финансовые", icon: Scale, count: 54 },
-  { id: "other", name: "Прочее", icon: MoreHorizontal, count: 198 }
-];
+interface Category {
+  id: string;
+  name: string;
+  icon?: string;
+}
+
+const categoryIconMap: Record<string, typeof Wrench> = {
+  "Ремонт и строительство": Wrench,
+  "Доставка": Package,
+  "Курьерские поручения": Bike,
+  "Уборка": Sparkles,
+  "Репетиторы и обучение": GraduationCap,
+  "IT и цифровые услуги": Laptop,
+  "Красота и здоровье": Heart,
+  "Фото / Видео / Дизайн": Camera,
+  "Автоуслуги": Car,
+  "Юридические и финансовые": Scale,
+  "Прочее": MoreHorizontal,
+};
 
 interface HomePageProps {
-  onCategoryClick: (categoryId: string) => void;
+  onCategoryClick: (categoryId: string, categoryName: string) => void;
   onCreateTask: () => void;
   onViewOffers?: () => void;
   onViewProfile?: () => void;
   onTaskClick?: (taskId: string) => void;
   recentTasks?: Task[];
+  categories?: Category[];
   isLoadingTasks?: boolean;
 }
 
@@ -69,6 +69,7 @@ export function HomePage({
   onViewProfile,
   onTaskClick,
   recentTasks = [],
+  categories = [],
   isLoadingTasks = false
 }: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -182,12 +183,12 @@ export function HomePage({
         {/* Categories Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 pb-24">
           {filteredCategories.map((category) => {
-            const Icon = category.icon;
+            const Icon = categoryIconMap[category.name] || MoreHorizontal;
             return (
               <Card
                 key={category.id}
                 className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-blue-600"
-                onClick={() => onCategoryClick(category.id)}
+                onClick={() => onCategoryClick(category.id, category.name)}
               >
                 <div className="flex flex-col items-center text-center space-y-3">
                   <div className="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center">
@@ -195,7 +196,6 @@ export function HomePage({
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-sm leading-tight">{category.name}</h3>
-                    <p className="text-xs text-gray-500">{category.count} заданий</p>
                   </div>
                 </div>
               </Card>

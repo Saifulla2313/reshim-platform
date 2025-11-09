@@ -3,50 +3,42 @@ import { useRouter } from "next/navigation";
 import { HomePage } from "@/components/HomePage";
 import { useApp } from "@/context/AppContext";
 import { useEffect, useState } from "react";
-import { tasksApi, Task } from "@/lib/api";
+import { tasksApi, Task, categoriesApi, Category } from "@/lib/api";
 
 export default function Home() {
   const router = useRouter();
   const { setSelectedCategory } = useApp();
   const [recentTasks, setRecentTasks] = useState<Task[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadRecentTasks = async () => {
+    const loadData = async () => {
       try {
         setIsLoading(true);
-        const response = await tasksApi.getTasks({
-          status: "open",
-          limit: 10,
-          page: 1,
-        });
+        const [tasksResponse, categoriesResponse] = await Promise.all([
+          tasksApi.getTasks({
+            status: "open",
+            limit: 10,
+            page: 1,
+          }),
+          categoriesApi.getCategories(),
+        ]);
         
-        setRecentTasks(response.data.tasks);
+        setRecentTasks(tasksResponse.data.tasks);
+        setCategories(categoriesResponse.data.categories);
       } catch (error: any) {
-        console.error("Ошибка загрузки задач:", error);
+        console.error("Ошибка загрузки данных:", error);
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadRecentTasks();
+    loadData();
   }, []);
 
-  const handleCategoryClick = (categoryId: string) => {
-    const names: Record<string, string> = {
-      repair: "Ремонт и строительство",
-      delivery: "Доставка",
-      courier: "Курьерские поручения",
-      cleaning: "Уборка",
-      education: "Репетиторы и обучение",
-      it: "IT и цифровые услуги",
-      beauty: "Красота и здоровье",
-      media: "Фото / Видео / Дизайн",
-      auto: "Автоуслуги",
-      legal: "Юридические и финансовые",
-      other: "Прочее",
-    };
-    setSelectedCategory({ id: categoryId, name: names[categoryId] });
+  const handleCategoryClick = (categoryId: string, categoryName: string) => {
+    setSelectedCategory({ id: categoryId, name: categoryName });
     router.push("/task-list");
   };
 
@@ -62,6 +54,7 @@ export default function Home() {
       onViewProfile={() => router.push("/my-profile")}
       onTaskClick={handleTaskClick}
       recentTasks={recentTasks}
+      categories={categories}
       isLoadingTasks={isLoading}
     />
   );
