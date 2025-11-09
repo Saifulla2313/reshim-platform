@@ -41,8 +41,8 @@ export class UpdateUserProfileService {
       bio: userProfile.bio,
       location: userProfile.location,
       rating: parseFloat((userProfile.rating || 0).toString()),
-      completedTasks: userProfile.completed_tasks_count || 0,
-      isVerified: userProfile.is_verified || false,
+      completedTasks: userProfile.completed_tasks || 0,
+      isVerified: userProfile.email_verified || false,
       createdAt: userProfile.created_at,
       updatedAt: userProfile.updated_at,
     };

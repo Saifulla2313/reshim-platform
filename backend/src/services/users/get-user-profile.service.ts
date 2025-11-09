@@ -28,8 +28,8 @@ export class GetUserProfileService {
       bio: user.bio,
       location: user.location,
       rating: parseFloat((user.rating || 0).toString()),
-      completedTasks: user.completed_tasks_count || 0,
-      isVerified: user.is_verified || false,
+      completedTasks: user.completed_tasks || 0,
+      isVerified: user.email_verified || false,
       createdAt: user.created_at,
       updatedAt: user.updated_at,
     };

@@ -19,8 +19,8 @@ export interface User {
   avatar_url?: string;
   role: UserRole;
   rating: number;
-  completed_tasks_count: number;
-  is_verified: boolean;
+  completed_tasks: number;
+  email_verified: boolean;
   has_completed_onboarding: boolean;
   created_at: Date;
   updated_at: Date;
@@ -38,8 +38,8 @@ export interface UserProfile {
   avatar_url?: string;
   role: UserRole;
   rating: number;
-  completed_tasks_count: number;
-  is_verified: boolean;
+  completed_tasks: number;
+  email_verified: boolean;
   created_at: Date;
 }
 
