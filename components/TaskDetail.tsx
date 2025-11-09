@@ -140,36 +140,36 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
           id: apiTask.id,
           title: apiTask.title,
           description: apiTask.description,
-          price: apiTask.budget_min || 0,
-          priceType: (apiTask.budget_min === apiTask.budget_max) ? "fixed" : "range",
-          priceMax: apiTask.budget_max,
-          deadline: apiTask.created_at,
+          price: apiTask.budgetMin || 0,
+          priceType: (apiTask.budgetMin === apiTask.budgetMax) ? "fixed" : "range",
+          priceMax: apiTask.budgetMax,
+          deadline: apiTask.createdAt,
           location: apiTask.location || "",
           status: apiTask.status as any,
-          category: apiTask.category_id,
-          categoryName: apiTask.category_name || "",
-          postedDate: apiTask.created_at,
-          authorId: apiTask.poster_id,
-          authorName: apiTask.poster_name || "Пользователь",
-          authorRating: apiTask.poster_rating || 0,
+          category: apiTask.categoryId,
+          categoryName: apiTask.categoryName || "",
+          postedDate: apiTask.createdAt,
+          authorId: apiTask.posterId,
+          authorName: apiTask.posterName || "Пользователь",
+          authorRating: apiTask.posterRating || 0,
           authorReviewsCount: 0,
           offers: [],
         };
 
-        if (taskResponse.data.poster_id === currentUserId) {
+        if (taskResponse.data.posterId === currentUserId) {
           try {
             const offersResponse = await offersApi.getTaskOffers(taskId);
             taskData.offers = offersResponse.data.map((offer) => ({
               id: offer.id,
-              taskerId: offer.tasker_id,
-              taskerName: offer.tasker_name || "Исполнитель",
-              taskerRating: offer.tasker_rating || 0,
+              taskerId: offer.taskerId,
+              taskerName: offer.taskerName || "Исполнитель",
+              taskerRating: offer.taskerRating || 0,
               taskerReviewsCount: 0,
               taskerCompletedTasks: 0,
-              price: offer.proposed_price,
+              price: offer.proposedPrice,
               description: offer.message,
               estimatedTime: "",
-              createdAt: offer.created_at,
+              createdAt: offer.createdAt,
             }));
           } catch (err) {
             console.error("Ошибка загрузки откликов:", err);

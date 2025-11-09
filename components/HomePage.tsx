@@ -24,12 +24,12 @@ interface Task {
   id: string;
   title: string;
   description: string;
-  budget_min: number;
-  budget_max: number;
+  budgetMin: number;
+  budgetMax: number;
   location?: string;
-  created_at: string;
-  poster_name?: string;
-  category_name?: string;
+  createdAt: string;
+  posterName?: string;
+  categoryName?: string;
 }
 
 interface Category {
@@ -150,9 +150,9 @@ export function HomePage({
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="text-base font-semibold text-gray-900">{task.title}</h3>
                       <span className="text-lg font-bold text-blue-600">
-                        {task.budget_min === task.budget_max 
-                          ? `${task.budget_min} ₽` 
-                          : `${task.budget_min}-${task.budget_max} ₽`}
+                        {task.budgetMin === task.budgetMax 
+                          ? `${task.budgetMin} ₽` 
+                          : `${task.budgetMin}-${task.budgetMax} ₽`}
                       </span>
                     </div>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
@@ -165,11 +165,11 @@ export function HomePage({
                       )}
                       <div className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        <span>{formatDate(task.created_at)}</span>
+                        <span>{formatDate(task.createdAt)}</span>
                       </div>
-                      {task.category_name && (
+                      {task.categoryName && (
                         <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">
-                          {task.category_name}
+                          {task.categoryName}
                         </span>
                       )}
                     </div>
