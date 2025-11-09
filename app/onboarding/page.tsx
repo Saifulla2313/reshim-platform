@@ -35,8 +35,7 @@ export default function OnboardingPage() {
           try {
             await onboardingApi.completeOnboarding();
             router.push("/home");
-          } catch (error) {
-            console.error("Ошибка завершения онбординга:", error);
+          } catch {
             router.push("/home");
           }
         }}

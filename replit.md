@@ -50,6 +50,10 @@ The application supports three user roles:
   - ✅ unhandledRejection handler - logs and continues running
   - ✅ UUID validation in list tasks endpoint - prevents SQL errors from invalid category IDs
 - ✅ **Onboarding tracking** - has_completed_onboarding field added to User model (November 9, 2025)
+- ✅ **Bug fixes** (November 9, 2025)
+  - ✅ Fixed complete-onboarding controller accessing req.userId instead of req.user.userId
+  - ✅ Added trust proxy setting for Replit environment (fixes rate limiting warnings)
+  - ✅ Removed console.error from frontend onboarding page (ESLint compliance)
 
 **API Endpoints Ready:**
 - ✅ POST /api/v1/auth/register - User registration

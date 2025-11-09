@@ -19,6 +19,9 @@ const app: Application = express();
 // MIDDLEWARE
 // ============================================
 
+// Trust proxy (для Replit и других прокси серверов)
+app.set('trust proxy', 1);
+
 // Безопасность HTTP заголовков
 app.use(helmet());
 

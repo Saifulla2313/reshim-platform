@@ -12,7 +12,15 @@ export const completeOnboardingController = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const userId = (req as any).user.userId;
+    const userId = req.userId;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Пользователь не авторизован'
+      });
+      return;
+    }
     
     await CompleteOnboardingService.completeOnboarding(userId);
     
