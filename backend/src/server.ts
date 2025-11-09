@@ -60,10 +60,6 @@ const startServer = async (): Promise<void> => {
       }
     };
 
-    // Handle shutdown signals
-    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-
     // Handle uncaught exceptions (НЕ падаем, логируем и продолжаем)
     process.on('uncaughtException', (error: Error) => {
       logger.error('Uncaught Exception - Server continues running:', {
@@ -83,6 +79,10 @@ const startServer = async (): Promise<void> => {
       });
       // Сервер продолжает работать
     });
+
+    // Handle shutdown signals (ДОЛЖНЫ останавливать сервер)
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   } catch (error) {
     logger.error('Failed to start server:', error);

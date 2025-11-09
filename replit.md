@@ -48,6 +48,7 @@ The application supports three user roles:
   - ✅ Express middleware error handler - catches all route errors
   - ✅ uncaughtException handler - logs and continues running
   - ✅ unhandledRejection handler - logs and continues running
+  - ✅ UUID validation in list tasks endpoint - prevents SQL errors from invalid category IDs
 - ✅ **Onboarding tracking** - has_completed_onboarding field added to User model (November 9, 2025)
 
 **API Endpoints Ready:**
