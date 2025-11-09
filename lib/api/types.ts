@@ -9,10 +9,10 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
+  name: string;
   email: string;
   password: string;
-  full_name: string;
-  role: "poster" | "tasker" | "both";
+  confirmPassword: string;
 }
 
 export interface User {

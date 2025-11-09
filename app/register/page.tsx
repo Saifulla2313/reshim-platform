@@ -17,10 +17,10 @@ export default function RegisterPage() {
 
     try {
       const response = await authApi.register({ 
-        full_name: name, 
+        name, 
         email, 
         password,
-        role: "both"
+        confirmPassword: password
       });
 
       // Сохраняем токен и данные пользователя
