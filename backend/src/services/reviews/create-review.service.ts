@@ -4,9 +4,11 @@
 
 import { ReviewRepository } from '../../repositories/review.repository';
 import { TaskRepository } from '../../repositories/task.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { CreateReviewRequestDto } from '../../types/reviews/review.request.dto';
 import { ReviewResponseDto } from '../../types/reviews/review.response.dto';
 import { NotFoundError, ForbiddenError, ValidationError } from '../../utils/errors';
+import { CreateNotificationService } from '../notifications/create-notification.service';
 
 export class CreateReviewService {
   /**
@@ -88,6 +90,18 @@ export class CreateReviewService {
     
     if (!reviewWithDetails) {
       throw new Error('Отзыв создан, но не найден');
+    }
+
+    // Отправить уведомление получателю отзыва
+    const reviewer = await UserRepository.findById(userId);
+    if (reviewer && taskDetails) {
+      await CreateNotificationService.notifyNewReview({
+        userId: reviewee_id,
+        reviewerName: reviewer.name,
+        rating,
+        taskTitle: taskDetails.title,
+        taskId: task_id,
+      }).catch(() => {});
     }
 
     return {

@@ -6,6 +6,7 @@ import { pool } from '../../config/database';
 import { OfferRepository } from '../../repositories/offer.repository';
 import { TaskRepository } from '../../repositories/task.repository';
 import { NotFoundError, ForbiddenError, ValidationError } from '../../utils/errors';
+import { CreateNotificationService } from '../notifications/create-notification.service';
 
 export class AcceptOfferService {
   static async execute(offerId: string, requesterId: string) {
@@ -70,6 +71,13 @@ export class AcceptOfferService {
 
     // 7. Получить обновленный отклик
     const updatedOffer = await OfferRepository.findByIdWithTasker(offerId);
+
+    // 8. Отправить уведомление исполнителю
+    await CreateNotificationService.notifyOfferAccepted({
+      taskerId: offer.tasker_id,
+      taskTitle: task.title,
+      taskId: task.id,
+    }).catch(() => {});
 
     return updatedOffer;
   }

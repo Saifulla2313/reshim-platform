@@ -4,8 +4,10 @@
 
 import { OfferRepository } from '../../repositories/offer.repository';
 import { TaskRepository } from '../../repositories/task.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { ValidationError, ForbiddenError, NotFoundError } from '../../utils/errors';
 import { CreateOfferRequestDto } from '../../types/offers/offer.request.dto';
+import { CreateNotificationService } from '../notifications/create-notification.service';
 
 export class CreateOfferService {
   static async execute(
@@ -55,6 +57,17 @@ export class CreateOfferService {
 
     // 7. Получить полные данные отклика с информацией об исполнителе
     const offerWithTasker = await OfferRepository.findByIdWithTasker(offer.id);
+
+    // 8. Отправить уведомление автору задачи
+    const tasker = await UserRepository.findById(taskerId);
+    if (tasker) {
+      await CreateNotificationService.notifyNewOffer({
+        taskOwnerId: task.poster_id,
+        taskTitle: task.title,
+        taskerName: tasker.name,
+        taskId: task.id,
+      }).catch(() => {});
+    }
 
     return offerWithTasker;
   }

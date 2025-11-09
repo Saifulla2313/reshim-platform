@@ -10,12 +10,15 @@ export interface Task {
   description: string;
   category_id: string;
   poster_id: string;
+  assigned_tasker_id?: string | null;
   budget_min: number;
   budget_max: number;
   deadline?: Date;
   location?: string;
   status: 'open' | 'in_progress' | 'completed' | 'cancelled';
   offers_count: number;
+  completed_at?: Date | null;
+  cancelled_at?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -283,5 +286,56 @@ export class TaskRepository {
     `;
 
     await client.query(query, [status, assignedTaskerId || null, taskId]);
+  }
+
+  /**
+   * Завершить задачу (установить статус completed)
+   */
+  static async completeTask(taskId: string): Promise<Task> {
+    const query = `
+      UPDATE tasks
+      SET 
+        status = 'completed',
+        completed_at = NOW(),
+        updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+    `;
+
+    const result = await pool.query<Task>(query, [taskId]);
+    return result.rows[0];
+  }
+
+  /**
+   * Отменить задачу (установить статус cancelled)
+   */
+  static async cancelTask(taskId: string): Promise<Task> {
+    const query = `
+      UPDATE tasks
+      SET 
+        status = 'cancelled',
+        cancelled_at = NOW(),
+        updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+    `;
+
+    const result = await pool.query<Task>(query, [taskId]);
+    return result.rows[0];
+  }
+
+  /**
+   * Увеличить счетчик выполненных задач у исполнителя
+   */
+  static async incrementTaskerCompletedTasks(taskerId: string): Promise<void> {
+    const query = `
+      UPDATE users
+      SET 
+        completed_tasks = completed_tasks + 1,
+        updated_at = NOW()
+      WHERE id = $1
+    `;
+
+    await pool.query(query, [taskerId]);
   }
 }

@@ -6,6 +6,7 @@ import { OfferRepository } from '../../repositories/offer.repository';
 import { TaskRepository } from '../../repositories/task.repository';
 import { NotFoundError, ForbiddenError, ValidationError } from '../../utils/errors';
 import { RejectOfferRequestDto } from '../../types/offers/offer.request.dto';
+import { CreateNotificationService } from '../notifications/create-notification.service';
 
 export class RejectOfferService {
   static async execute(
@@ -46,6 +47,13 @@ export class RejectOfferService {
 
     // 6. Получить полные данные
     const offerWithTasker = await OfferRepository.findByIdWithTasker(updatedOffer.id);
+
+    // 7. Отправить уведомление исполнителю
+    await CreateNotificationService.notifyOfferRejected({
+      taskerId: offer.tasker_id,
+      taskTitle: task.title,
+      taskId: task.id,
+    }).catch(() => {});
 
     return offerWithTasker;
   }
