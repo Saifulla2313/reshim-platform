@@ -14,7 +14,10 @@ export default function CreateTaskPage() {
     try {
       setIsSubmitting(true);
 
-      const budget = taskData.budgetAmount || 0;
+      // Проверяем бюджет - должен быть валидным числом
+      const budgetValue = taskData.budgetAmount;
+      const budget = (budgetValue && !isNaN(budgetValue)) ? budgetValue : 0;
+      
       const requestData = {
         category_id: taskData.category,
         title: taskData.title,
@@ -23,6 +26,8 @@ export default function CreateTaskPage() {
         budget_max: budget,
         location: taskData.location || undefined,
       };
+      
+      console.log("Отправляю данные:", requestData);
 
       const response = await tasksApi.createTask(requestData);
 
