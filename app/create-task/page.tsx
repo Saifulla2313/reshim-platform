@@ -14,11 +14,13 @@ export default function CreateTaskPage() {
     try {
       setIsSubmitting(true);
 
+      const budget = taskData.budgetAmount || 0;
       const requestData = {
         category_id: taskData.category,
         title: taskData.title,
         description: taskData.description,
-        budget: taskData.budgetAmount || 0,
+        budget_min: budget,
+        budget_max: budget,
         location: taskData.location || undefined,
       };
 

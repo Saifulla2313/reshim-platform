@@ -53,7 +53,8 @@ export interface CreateTaskRequest {
   category_id: string;
   title: string;
   description: string;
-  budget: number;
+  budget_min: number;
+  budget_max: number;
   location?: string;
 }
 

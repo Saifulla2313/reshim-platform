@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -21,20 +21,7 @@ import {
 import { ArrowLeft, Calendar as CalendarIcon, MapPin, Send } from "lucide-react";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
-
-const categories = [
-  { id: "repair", name: "Ремонт и строительство" },
-  { id: "delivery", name: "Доставка" },
-  { id: "courier", name: "Курьерские поручения" },
-  { id: "cleaning", name: "Уборка" },
-  { id: "education", name: "Репетиторы и обучение" },
-  { id: "it", name: "IT и цифровые услуги" },
-  { id: "beauty", name: "Красота и здоровье" },
-  { id: "media", name: "Фото / Видео / Дизайн" },
-  { id: "auto", name: "Автоуслуги" },
-  { id: "legal", name: "Юридические и финансовые" },
-  { id: "other", name: "Прочее" }
-];
+import { categoriesApi } from "@/lib/api";
 
 interface CreateTaskProps {
   onBack: () => void;
@@ -42,6 +29,7 @@ interface CreateTaskProps {
 }
 
 export function CreateTask({ onBack, onSubmit }: CreateTaskProps) {
+  const [categories, setCategories] = useState<Array<{id: string; name: string}>>([]);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -51,6 +39,18 @@ export function CreateTask({ onBack, onSubmit }: CreateTaskProps) {
   const [location, setLocation] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const response = await categoriesApi.getCategories();
+        setCategories(response.data.categories);
+      } catch (error) {
+        console.error("Ошибка загрузки категорий:", error);
+      }
+    };
+    loadCategories();
+  }, []);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
