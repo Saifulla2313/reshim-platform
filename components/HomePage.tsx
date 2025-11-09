@@ -24,7 +24,8 @@ interface Task {
   id: string;
   title: string;
   description: string;
-  budget: number;
+  budget_min: number;
+  budget_max: number;
   location?: string;
   created_at: string;
   poster_name?: string;
@@ -148,7 +149,11 @@ export function HomePage({
                   >
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="text-base font-semibold text-gray-900">{task.title}</h3>
-                      <span className="text-lg font-bold text-blue-600">{task.budget} ₽</span>
+                      <span className="text-lg font-bold text-blue-600">
+                        {task.budget_min === task.budget_max 
+                          ? `${task.budget_min} ₽` 
+                          : `${task.budget_min}-${task.budget_max} ₽`}
+                      </span>
                     </div>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
                     <div className="flex items-center gap-4 text-xs text-gray-500">

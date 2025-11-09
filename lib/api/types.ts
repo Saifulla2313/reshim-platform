@@ -38,7 +38,8 @@ export interface Task {
   category_id: string;
   title: string;
   description: string;
-  budget: number;
+  budget_min: number;
+  budget_max: number;
   location?: string;
   status: "open" | "in_progress" | "completed" | "cancelled";
   assigned_tasker_id?: string;

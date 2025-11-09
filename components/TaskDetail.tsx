@@ -135,21 +135,23 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
 
         const taskResponse = await tasksApi.getTaskById(taskId);
         
+        const apiTask = taskResponse.data;
         const taskData: TaskDetailData = {
-          id: taskResponse.data.id,
-          title: taskResponse.data.title,
-          description: taskResponse.data.description,
-          price: taskResponse.data.budget,
-          priceType: "fixed",
-          deadline: taskResponse.data.created_at,
-          location: taskResponse.data.location || "",
-          status: taskResponse.data.status as any,
-          category: taskResponse.data.category_id,
-          categoryName: taskResponse.data.category_name || "",
-          postedDate: taskResponse.data.created_at,
-          authorId: taskResponse.data.poster_id,
-          authorName: taskResponse.data.poster_name || "Пользователь",
-          authorRating: taskResponse.data.poster_rating || 0,
+          id: apiTask.id,
+          title: apiTask.title,
+          description: apiTask.description,
+          price: apiTask.budget_min || 0,
+          priceType: (apiTask.budget_min === apiTask.budget_max) ? "fixed" : "range",
+          priceMax: apiTask.budget_max,
+          deadline: apiTask.created_at,
+          location: apiTask.location || "",
+          status: apiTask.status as any,
+          category: apiTask.category_id,
+          categoryName: apiTask.category_name || "",
+          postedDate: apiTask.created_at,
+          authorId: apiTask.poster_id,
+          authorName: apiTask.poster_name || "Пользователь",
+          authorRating: apiTask.poster_rating || 0,
           authorReviewsCount: 0,
           offers: [],
         };
