@@ -8,8 +8,12 @@ import { loginController } from '../../controllers/auth/login.controller';
 import { meController } from '../../controllers/auth/me.controller';
 import { logoutController } from '../../controllers/auth/logout.controller';
 import { completeOnboardingController } from '../../controllers/auth/complete-onboarding.controller';
+import { ForgotPasswordController } from '../../controllers/auth/forgot-password.controller';
+import { ResetPasswordController } from '../../controllers/auth/reset-password.controller';
 import { registerValidator } from '../../validators/auth/register.validator';
 import { loginValidator } from '../../validators/auth/login.validator';
+import { forgotPasswordValidator } from '../../validators/auth/forgot-password.validator';
+import { resetPasswordValidator } from '../../validators/auth/reset-password.validator';
 import { handleValidation } from '../../middlewares/validation/handle-validation.middleware';
 import { authenticate } from '../../middlewares/auth/authenticate.middleware';
 import rateLimit from 'express-rate-limit';
@@ -39,6 +43,20 @@ router.post(
   loginValidator,
   handleValidation,
   loginController
+);
+
+router.post(
+  '/forgot-password',
+  forgotPasswordValidator,
+  handleValidation,
+  ForgotPasswordController.forgotPassword
+);
+
+router.post(
+  '/reset-password',
+  resetPasswordValidator,
+  handleValidation,
+  ResetPasswordController.resetPassword
 );
 
 // Защищенные маршруты (требуют JWT токен)

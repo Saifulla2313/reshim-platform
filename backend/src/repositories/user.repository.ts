@@ -137,4 +137,17 @@ export class UserRepository {
     const query = 'UPDATE users SET is_active = true WHERE id = $1';
     await pool.query(query, [userId]);
   }
+
+  /**
+   * Обновить пароль пользователя
+   */
+  static async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET password_hash = $1, updated_at = NOW()
+      WHERE id = $2
+    `;
+    
+    await pool.query(query, [passwordHash, userId]);
+  }
 }
