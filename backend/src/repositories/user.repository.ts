@@ -112,7 +112,8 @@ export class UserRepository {
     const query = `
       SELECT 
         id, name, email, phone, role, avatar_url, bio, location,
-        rating, completed_tasks_count as completed_tasks, is_verified,
+        rating, completed_tasks as completed_tasks_count, 
+        email_verified as is_verified,
         has_completed_onboarding, created_at, updated_at
       FROM users 
       WHERE id = $1

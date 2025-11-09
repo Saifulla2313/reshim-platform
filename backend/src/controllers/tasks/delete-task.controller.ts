@@ -15,9 +15,13 @@ export const deleteTaskController = async (
     const { id } = req.params;
     const userId = req.userId!;
 
-    await DeleteTaskService.deleteTask(id, userId);
+    const result = await DeleteTaskService.deleteTask(id, userId);
 
-    successResponse(res, 'Задача успешно удалена', null);
+    if (result.cancelled) {
+      successResponse(res, 'Задача переведена в статус "отменена" так как на неё есть отклики', { cancelled: true });
+    } else {
+      successResponse(res, 'Задача успешно удалена', { cancelled: false });
+    }
   } catch (error) {
     next(error);
   }
