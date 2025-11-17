@@ -1,35 +1,35 @@
-# 🚀 Быстрое развертывание Backend на Windows Server
+# 🚀 Windows Server Deployment - Quick Start
 
-## Автоматическая установка через PowerShell
+## Automated Backend Installation
 
-### 📋 Требования
+### 📋 Prerequisites
 
-✅ **Уже установлено:**
-- Windows Server 2016+ или Windows 10/11
-- PostgreSQL 14 с паролем: `Saifulla23`
+✅ **Already installed:**
+- Windows Server 2016+ or Windows 10/11
+- PostgreSQL 14 with password: `Saifulla23`
 
-❌ **Будет установлено автоматически:**
+❌ **Will be installed automatically:**
 - Node.js LTS v20.11.0
-- npm зависимости
-- PM2 (менеджер процессов)
-- Автозапуск приложения
+- npm dependencies
+- PM2 (process manager)
+- Application auto-startup
 
 ---
 
-## 🎯 Шаг 1: Подготовка
+## 🎯 Step 1: Prepare Files
 
-### 1.1 Скопируйте файлы на сервер
+### 1.1 Copy files to server
 
 ```powershell
-# Создайте временную папку
+# Create temporary folder
 New-Item -ItemType Directory -Path "C:\Temp\reshim" -Force
 
-# Скопируйте в эту папку:
-# - папку backend (весь проект)
-# - файл deploy-windows.ps1
+# Copy to this folder:
+# - backend folder (entire project)
+# - deploy-windows.ps1 file
 ```
 
-**Структура должна быть:**
+**Directory structure:**
 ```
 C:\Temp\reshim\
 ├── backend\
@@ -41,22 +41,22 @@ C:\Temp\reshim\
 
 ---
 
-## 🎯 Шаг 2: Настройка скрипта (опционально)
+## 🎯 Step 2: Configure Script (Optional)
 
-Откройте `deploy-windows.ps1` в Notepad и измените настройки если нужно:
+Open `deploy-windows.ps1` in Notepad and update settings if needed:
 
 ```powershell
 $CONFIG = @{
-    # PostgreSQL настройки
-    POSTGRES_PASSWORD = "Saifulla23"        # ✅ Уже правильно
-    DB_PASSWORD = "Reshim2025SecurePassword!"  # ⚠️ ИЗМЕНИТЕ на свой пароль БД
+    # PostgreSQL settings
+    POSTGRES_PASSWORD = "Saifulla23"        # Correct
+    DB_PASSWORD = "Reshim2025SecurePassword!"  # Change this!
     
-    # SMTP настройки (для email)
-    SMTP_HOST = "smtp.yandex.ru"            # Ваш SMTP сервер
-    SMTP_USER = "your-email@yandex.ru"      # Ваш email
-    SMTP_PASSWORD = "your-smtp-password"    # Пароль от email
+    # SMTP settings (for emails)
+    SMTP_HOST = "smtp.yandex.ru"
+    SMTP_USER = "your-email@yandex.ru"
+    SMTP_PASSWORD = "your-smtp-password"
     
-    # Домены (если есть)
+    # Domains (if available)
     API_BASE_URL = "https://api.reshim.ru"
     FRONTEND_URL = "https://reshim.ru"
 }
@@ -64,75 +64,73 @@ $CONFIG = @{
 
 ---
 
-## 🎯 Шаг 3: Запуск скрипта
+## 🎯 Step 3: Run Script
 
-### 3.1 Откройте PowerShell от имени администратора
+### 3.1 Open PowerShell as Administrator
 
 ```
-1. Нажмите Win + X
-2. Выберите "Windows PowerShell (Администратор)" 
-   или "Terminal (Admin)"
+1. Press Win + X
+2. Select "Windows PowerShell (Administrator)" 
+   or "Terminal (Admin)"
 ```
 
-### 3.2 Разрешите выполнение скриптов
+### 3.2 Allow script execution
 
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 ```
 
-### 3.3 Перейдите в директорию со скриптом
+### 3.3 Navigate to script directory
 
 ```powershell
 cd C:\Temp\reshim
 ```
 
-### 3.4 Запустите скрипт
+### 3.4 Run the script
 
 ```powershell
 .\deploy-windows.ps1
 ```
 
-### 3.5 Подтвердите развертывание
+### 3.5 Confirm deployment
 
 ```
-⚠️  Продолжить развертывание? (Y/N): Y
+Continue with deployment? (Y/N): Y
 ```
 
 ---
 
-## 🎯 Шаг 4: Дождитесь завершения
+## 🎯 Step 4: Wait for Completion
 
-Скрипт автоматически выполнит:
+The script will automatically:
 
-1. ✅ Установка Node.js v20.11.0
-2. ✅ Создание БД `reshim_production`
-3. ✅ Создание пользователя БД `reshim_user`
-4. ✅ Создание директорий проекта
-5. ✅ Генерация JWT Secret
-6. ✅ Создание .env файла
-7. ✅ Копирование файлов backend
-8. ✅ Установка npm зависимостей
-9. ✅ Установка PM2
-10. ✅ Создание PM2 конфигурации
-11. ✅ Применение миграций БД
-12. ✅ Запуск приложения
-13. ✅ Создание скрипта резервного копирования
+1. ✅ Install Node.js v20.11.0
+2. ✅ Create `reshim_production` database
+3. ✅ Create `reshim_user` database user
+4. ✅ Create project directories
+5. ✅ Generate JWT Secret
+6. ✅ Create .env file
+7. ✅ Copy backend files
+8. ✅ Install npm dependencies
+9. ✅ Install PM2
+10. ✅ Create PM2 configuration
+11. ✅ Apply database migrations
+12. ✅ Start application
+13. ✅ Create backup script
 
-**Время установки: 5-10 минут**
+**Installation time: 5-10 minutes**
 
 ---
 
-## 🎯 Шаг 5: Проверка
+## 🎯 Step 5: Verify Installation
 
-После успешной установки:
-
-### 5.1 Проверьте статус приложения
+### 5.1 Check application status
 
 ```powershell
 pm2 status
 ```
 
-Должно показать:
+Should show:
 ```
 ┌─────┬──────────────────┬─────────┬─────────┬─────────┬──────────┐
 │ id  │ name             │ status  │ restart │ uptime  │ cpu      │
@@ -142,39 +140,39 @@ pm2 status
 └─────┴──────────────────┴─────────┴─────────┴─────────┴──────────┘
 ```
 
-### 5.2 Проверьте логи
+### 5.2 Check logs
 
 ```powershell
 pm2 logs reshim-backend --lines 50
 ```
 
-### 5.3 Проверьте API
+### 5.3 Test API
 
-Откройте браузер:
+Open browser:
 ```
 http://localhost:8000/health
 ```
 
-Должен вернуть:
+Should return:
 ```json
 {"status":"ok","timestamp":"2025-11-17T..."}
 ```
 
 ---
 
-## 🎯 Шаг 6: Настройка SMTP (обязательно!)
+## 🎯 Step 6: Configure SMTP (Required!)
 
-Email уведомления не будут работать пока не настроен SMTP.
+Email notifications won't work until SMTP is configured.
 
-### 6.1 Откройте .env файл
+### 6.1 Open .env file
 
 ```powershell
 notepad C:\inetpub\reshim\backend\.env
 ```
 
-### 6.2 Обновите SMTP настройки
+### 6.2 Update SMTP settings
 
-**Для Yandex Mail:**
+**For Yandex Mail:**
 ```env
 SMTP_HOST=smtp.yandex.ru
 SMTP_PORT=465
@@ -184,17 +182,17 @@ SMTP_PASSWORD=your-password
 SMTP_FROM=noreply@reshim.ru
 ```
 
-**Для Gmail:**
+**For Gmail:**
 ```env
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password  # Требуется App Password!
+SMTP_PASSWORD=your-app-password
 SMTP_FROM=noreply@reshim.ru
 ```
 
-**Для Mail.ru:**
+**For Mail.ru:**
 ```env
 SMTP_HOST=smtp.mail.ru
 SMTP_PORT=465
@@ -204,7 +202,7 @@ SMTP_PASSWORD=your-password
 SMTP_FROM=noreply@reshim.ru
 ```
 
-### 6.3 Перезапустите приложение
+### 6.3 Restart application
 
 ```powershell
 pm2 restart reshim-backend
@@ -212,95 +210,95 @@ pm2 restart reshim-backend
 
 ---
 
-## 📂 Где находятся файлы?
+## 📂 File Locations
 
-После установки:
+After installation:
 
 ```
 C:\inetpub\reshim\
-├── backend\              # Backend приложение
+├── backend\              # Backend application
 │   ├── src\
-│   ├── logs\             # Логи приложения
-│   ├── uploads\          # Загруженные файлы (аватары)
-│   ├── .env              # Переменные окружения
-│   └── ecosystem.config.js  # PM2 конфигурация
+│   ├── logs\             # Application logs
+│   ├── uploads\          # Uploaded files (avatars)
+│   ├── .env              # Environment variables
+│   └── ecosystem.config.js  # PM2 configuration
 └── scripts\
-    └── backup.ps1        # Скрипт резервного копирования
+    └── backup.ps1        # Database backup script
 
-C:\Backups\reshim\        # Резервные копии БД
+C:\Backups\reshim\        # Database backups
 ```
 
 ---
 
-## 🔧 Полезные команды
+## 🔧 Useful Commands
 
-### Управление приложением
+### Application Management
 
 ```powershell
-# Просмотр статуса
+# View status
 pm2 status
 
-# Просмотр логов
+# View logs
 pm2 logs reshim-backend
 
-# Перезапуск
+# Restart
 pm2 restart reshim-backend
 
-# Остановка
+# Stop
 pm2 stop reshim-backend
 
-# Запуск
+# Start
 pm2 start reshim-backend
 
-# Мониторинг в реальном времени
+# Real-time monitoring
 pm2 monit
 ```
 
-### Резервное копирование БД
+### Database Backup
 
 ```powershell
-# Ручной запуск backup
+# Manual backup
 C:\inetpub\reshim\scripts\backup.ps1
 ```
 
-### Проверка базы данных
+### Database Access
 
 ```powershell
-# Подключение к БД
+# Connect to database
 psql -U reshim_user -d reshim_production
 
-# Введите пароль: Reshim2025SecurePassword!
-# (или тот который установили в скрипте)
+# Enter password: Reshim2025SecurePassword!
+# (or the one you set in the script)
 
-# Список таблиц
+# List tables
 \dt
 
-# Выход
+# Exit
 \q
 ```
 
 ---
 
-## ⚠️ Важно после установки
+## ⚠️ Important Post-Installation Steps
 
-### 1. Безопасность
+### 1. Security
 
-- [ ] Смените пароль БД на более надежный
-- [ ] Настройте Firewall (разрешите порты 80, 443)
-- [ ] Обновите JWT_SECRET в .env (если нужно)
+- [ ] Change database password to a stronger one
+- [ ] Configure Firewall (allow ports 80, 443)
+- [ ] Update JWT_SECRET in .env if needed
 
-### 2. Production настройки
+### 2. Production Settings
 
-- [ ] Настройте IIS Reverse Proxy (см. WINDOWS_SERVER_DEPLOYMENT.md)
-- [ ] Установите SSL сертификат
-- [ ] Настройте доменное имя (api.reshim.ru)
-- [ ] Обновите CORS_ORIGIN в .env на реальный домен
+- [ ] Configure IIS Reverse Proxy (see WINDOWS_SERVER_DEPLOYMENT.md)
+- [ ] Install SSL certificate
+- [ ] Configure domain name (api.reshim.ru)
+- [ ] Update CORS_ORIGIN in .env to actual domain
 
-### 3. Резервное копирование
+### 3. Backup Automation
 
-- [ ] Настройте Task Scheduler для автоматического backup:
+- [ ] Configure Task Scheduler for automatic backups:
   ```
-  Откройте Task Scheduler
+  Open Task Scheduler
   Create Task -> Daily 02:00
   Program: powershell.exe
   Arguments: -File "C:\inetpub\reshim\scripts\backup.ps1"
@@ -308,77 +306,77 @@ psql -U reshim_user -d reshim_production
 
 ---
 
-## 🆘 Если что-то пошло не так
+## 🆘 Troubleshooting
 
-### Проблема: "Execution policy"
+### Issue: "Execution policy" error
 
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 ```
 
-### Проблема: Node.js не установлен
+### Issue: Node.js not installed
 
 ```powershell
-# Скачайте вручную с https://nodejs.org/
-# Установите LTS версию
+# Download manually from https://nodejs.org/
+# Install LTS version
 ```
 
-### Проблема: PostgreSQL не найден
+### Issue: PostgreSQL not found
 
 ```powershell
-# Добавьте в PATH:
+# Add to PATH:
 $env:Path += ";C:\Program Files\PostgreSQL\14\bin"
 ```
 
-### Проблема: Приложение не запускается
+### Issue: Application won't start
 
 ```powershell
-# Проверьте логи
+# Check logs
 pm2 logs reshim-backend --lines 100
 
-# Проверьте .env файл
+# Check .env file
 notepad C:\inetpub\reshim\backend\.env
 
-# Проверьте подключение к БД
+# Test database connection
 psql -U reshim_user -d reshim_production
 ```
 
-### Проблема: Порт 8000 занят
+### Issue: Port 8000 already in use
 
 ```powershell
-# Найдите процесс на порту 8000
+# Find process on port 8000
 netstat -ano | findstr :8000
 
-# Завершите процесс (замените PID на реальный)
+# Kill process (replace PID with actual number)
 taskkill /PID <PID> /F
 ```
 
 ---
 
-## 📞 Полная документация
+## 📞 Full Documentation
 
-Смотрите **WINDOWS_SERVER_DEPLOYMENT.md** для:
-- Детальной настройки IIS
-- SSL сертификатов
-- Мониторинга
-- Troubleshooting
-
----
-
-## 🎉 Готово!
-
-После выполнения всех шагов у вас будет:
-
-✅ Backend запущен на порту 8000  
-✅ База данных PostgreSQL настроена  
-✅ PM2 управляет процессом  
-✅ Автозапуск при перезагрузке сервера  
-✅ Логирование работает  
-✅ Резервное копирование готово  
-
-**Следующий шаг:** Настройте IIS и SSL для production!
+See **WINDOWS_SERVER_DEPLOYMENT.md** for:
+- Detailed IIS configuration
+- SSL certificates
+- Monitoring
+- Advanced troubleshooting
 
 ---
 
-**Версия:** 1.0  
-**Дата:** 17 ноября 2025
+## 🎉 Success!
+
+After completing all steps you will have:
+
+✅ Backend running on port 8000  
+✅ PostgreSQL database configured  
+✅ PM2 managing the process  
+✅ Auto-start on server reboot  
+✅ Logging enabled  
+✅ Backup script ready  
+
+**Next step:** Configure IIS and SSL for production!
+
+---
+
+**Version:** 1.0  
+**Date:** November 17, 2025

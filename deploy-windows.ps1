@@ -1,48 +1,48 @@
 # ============================================
-# Reshim Backend - Автоматическое развертывание на Windows Server
+# Reshim Backend - Windows Server Deployment
+# Automated deployment script
 # ============================================
-# Требования: PostgreSQL 14 уже установлен
+# Requirements: PostgreSQL 14 already installed
 # ============================================
 
-# Запуск скрипта от имени администратора обязателен
 #Requires -RunAsAdministrator
 
-# Настройки (измените под свои нужды)
+# Configuration
 $CONFIG = @{
-    # PostgreSQL настройки
+    # PostgreSQL settings
     POSTGRES_PASSWORD = "Saifulla23"
     POSTGRES_USER = "postgres"
     DB_NAME = "reshim_production"
     DB_USER = "reshim_user"
-    DB_PASSWORD = "Reshim2025SecurePassword!"  # Измените на свой пароль
+    DB_PASSWORD = "Reshim2025SecurePassword!"
     
-    # Пути установки
+    # Installation paths
     PROJECT_DIR = "C:\inetpub\reshim"
     BACKEND_DIR = "C:\inetpub\reshim\backend"
     BACKUP_DIR = "C:\Backups\reshim"
     POSTGRESQL_BIN = "C:\Program Files\PostgreSQL\14\bin"
     
-    # Node.js версия
+    # Node.js version
     NODE_VERSION = "20.11.0"
     
-    # JWT настройки (будет сгенерирован)
+    # JWT settings (will be auto-generated)
     JWT_SECRET = ""
     
-    # SMTP настройки (заполните своими)
+    # SMTP settings (update with your credentials)
     SMTP_HOST = "smtp.yandex.ru"
     SMTP_PORT = "465"
     SMTP_USER = "your-email@yandex.ru"
     SMTP_PASSWORD = "your-smtp-password"
     SMTP_FROM = "noreply@reshim.ru"
     
-    # Домены
+    # Domains
     API_BASE_URL = "https://api.reshim.ru"
     FRONTEND_URL = "https://reshim.ru"
     CORS_ORIGIN = "https://reshim.ru,https://www.reshim.ru"
 }
 
 # ============================================
-# Функции
+# Helper Functions
 # ============================================
 
 function Write-Step {
@@ -54,17 +54,17 @@ function Write-Step {
 
 function Write-Success {
     param([string]$Message)
-    Write-Host "✅ $Message" -ForegroundColor Green
+    Write-Host "[OK] $Message" -ForegroundColor Green
 }
 
 function Write-Error {
     param([string]$Message)
-    Write-Host "❌ $Message" -ForegroundColor Red
+    Write-Host "[ERROR] $Message" -ForegroundColor Red
 }
 
 function Write-Info {
     param([string]$Message)
-    Write-Host "ℹ️  $Message" -ForegroundColor Yellow
+    Write-Host "[INFO] $Message" -ForegroundColor Yellow
 }
 
 function Test-Administrator {
@@ -85,75 +85,72 @@ function Test-CommandExists {
 }
 
 function Install-NodeJS {
-    Write-Step "Установка Node.js"
+    Write-Step "Installing Node.js"
     
     if (Test-CommandExists "node") {
         $nodeVersion = node --version
-        Write-Success "Node.js уже установлен: $nodeVersion"
+        Write-Success "Node.js already installed: $nodeVersion"
         return
     }
     
-    Write-Info "Скачивание Node.js v$($CONFIG.NODE_VERSION)..."
+    Write-Info "Downloading Node.js v$($CONFIG.NODE_VERSION)..."
     
     $nodeInstaller = "$env:TEMP\node-v$($CONFIG.NODE_VERSION)-x64.msi"
     $nodeUrl = "https://nodejs.org/dist/v$($CONFIG.NODE_VERSION)/node-v$($CONFIG.NODE_VERSION)-x64.msi"
     
     try {
         Invoke-WebRequest -Uri $nodeUrl -OutFile $nodeInstaller
-        Write-Success "Node.js скачан"
+        Write-Success "Node.js downloaded"
         
-        Write-Info "Установка Node.js (это может занять несколько минут)..."
+        Write-Info "Installing Node.js (this may take a few minutes)..."
         Start-Process msiexec.exe -ArgumentList "/i `"$nodeInstaller`" /quiet /norestart" -Wait
         
-        # Обновляем PATH
+        # Refresh PATH
         $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
         
-        # Проверяем установку
+        # Verify installation
         if (Test-CommandExists "node") {
             $nodeVersion = node --version
             $npmVersion = npm --version
-            Write-Success "Node.js $nodeVersion установлен"
-            Write-Success "npm $npmVersion установлен"
+            Write-Success "Node.js $nodeVersion installed"
+            Write-Success "npm $npmVersion installed"
         } else {
-            throw "Node.js не установлен корректно"
+            throw "Node.js installation failed"
         }
         
-        # Удаляем установщик
         Remove-Item $nodeInstaller -Force
     }
     catch {
-        Write-Error "Ошибка при установке Node.js: $_"
+        Write-Error "Failed to install Node.js: $_"
         exit 1
     }
 }
 
 function Setup-PostgreSQL {
-    Write-Step "Настройка PostgreSQL"
+    Write-Step "Configuring PostgreSQL"
     
-    # Добавляем PostgreSQL в PATH для текущей сессии
+    # Add PostgreSQL to PATH
     $env:Path += ";$($CONFIG.POSTGRESQL_BIN)"
     
-    # Проверяем доступность psql
+    # Check if psql exists
     if (-not (Test-Path "$($CONFIG.POSTGRESQL_BIN)\psql.exe")) {
-        Write-Error "PostgreSQL не найден в $($CONFIG.POSTGRESQL_BIN)"
-        Write-Error "Убедитесь, что PostgreSQL 14 установлен"
+        Write-Error "PostgreSQL not found at $($CONFIG.POSTGRESQL_BIN)"
+        Write-Error "Make sure PostgreSQL 14 is installed"
         exit 1
     }
     
-    Write-Success "PostgreSQL найден"
+    Write-Success "PostgreSQL found"
     
-    # Устанавливаем переменную окружения для пароля
+    # Set password environment variable
     $env:PGPASSWORD = $CONFIG.POSTGRES_PASSWORD
     
-    # Создаем базу данных
-    Write-Info "Создание базы данных $($CONFIG.DB_NAME)..."
+    # Create database
+    Write-Info "Creating database $($CONFIG.DB_NAME)..."
     
     $sqlCommands = @"
--- Проверяем существование базы данных
 SELECT 'CREATE DATABASE $($CONFIG.DB_NAME)' 
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$($CONFIG.DB_NAME)')\gexec
 
--- Создаем пользователя если не существует
 DO `$`$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_user WHERE usename = '$($CONFIG.DB_USER)') THEN
@@ -162,31 +159,30 @@ BEGIN
 END
 `$`$;
 
--- Выдаем права
 GRANT ALL PRIVILEGES ON DATABASE $($CONFIG.DB_NAME) TO $($CONFIG.DB_USER);
 "@
     
     try {
         $sqlCommands | & "$($CONFIG.POSTGRESQL_BIN)\psql.exe" -U $CONFIG.POSTGRES_USER -h localhost -p 5432 2>&1 | Out-Null
-        Write-Success "База данных $($CONFIG.DB_NAME) создана"
+        Write-Success "Database $($CONFIG.DB_NAME) created"
         
-        # Выдаем права на схему public
+        # Grant schema permissions
         $grantSchema = "GRANT ALL ON SCHEMA public TO $($CONFIG.DB_USER);"
         $grantSchema | & "$($CONFIG.POSTGRESQL_BIN)\psql.exe" -U $CONFIG.POSTGRES_USER -h localhost -p 5432 -d $CONFIG.DB_NAME 2>&1 | Out-Null
-        Write-Success "Права на схему public выданы"
+        Write-Success "Schema permissions granted"
         
-        # Проверяем подключение
+        # Test connection
         $env:PGPASSWORD = $CONFIG.DB_PASSWORD
         $testConnection = "SELECT 1;" | & "$($CONFIG.POSTGRESQL_BIN)\psql.exe" -U $CONFIG.DB_USER -h localhost -p 5432 -d $CONFIG.DB_NAME 2>&1
         
         if ($LASTEXITCODE -eq 0) {
-            Write-Success "Подключение к БД успешно"
+            Write-Success "Database connection verified"
         } else {
-            Write-Error "Не удалось подключиться к БД"
+            Write-Error "Failed to connect to database"
         }
     }
     catch {
-        Write-Error "Ошибка при настройке PostgreSQL: $_"
+        Write-Error "PostgreSQL setup failed: $_"
         exit 1
     }
     finally {
@@ -195,7 +191,7 @@ GRANT ALL PRIVILEGES ON DATABASE $($CONFIG.DB_NAME) TO $($CONFIG.DB_USER);
 }
 
 function Create-Directories {
-    Write-Step "Создание структуры директорий"
+    Write-Step "Creating directory structure"
     
     $directories = @(
         $CONFIG.PROJECT_DIR,
@@ -209,40 +205,39 @@ function Create-Directories {
     foreach ($dir in $directories) {
         if (-not (Test-Path $dir)) {
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
-            Write-Success "Создана директория: $dir"
+            Write-Success "Created: $dir"
         } else {
-            Write-Info "Директория уже существует: $dir"
+            Write-Info "Already exists: $dir"
         }
     }
 }
 
 function Generate-JWTSecret {
-    Write-Step "Генерация JWT Secret"
+    Write-Step "Generating JWT Secret"
     
-    # Проверяем наличие Node.js
     if (-not (Test-CommandExists "node")) {
-        Write-Error "Node.js не найден. Невозможно сгенерировать JWT Secret"
+        Write-Error "Node.js not found. Cannot generate JWT Secret"
         exit 1
     }
     
     $jwtScript = "console.log(require('crypto').randomBytes(64).toString('hex'))"
     $CONFIG.JWT_SECRET = node -e $jwtScript
-    Write-Success "JWT Secret сгенерирован (64 байта)"
+    Write-Success "JWT Secret generated (64 bytes)"
 }
 
 function Create-EnvFile {
-    Write-Step "Создание .env файла"
+    Write-Step "Creating .env file"
     
     $envPath = "$($CONFIG.BACKEND_DIR)\.env"
     
     $envContent = @"
 # ============================================
 # RESHIM BACKEND - PRODUCTION ENVIRONMENT
-# Автоматически сгенерирован: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+# Auto-generated: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
 # ============================================
 
 # ============================================
-# ОСНОВНЫЕ НАСТРОЙКИ
+# BASIC SETTINGS
 # ============================================
 NODE_ENV=production
 PORT=8000
@@ -252,7 +247,6 @@ PORT=8000
 # ============================================
 DATABASE_URL=postgresql://$($CONFIG.DB_USER):$($CONFIG.DB_PASSWORD)@localhost:5432/$($CONFIG.DB_NAME)
 
-# Отдельные переменные (для совместимости)
 PGHOST=localhost
 PGPORT=5432
 PGUSER=$($CONFIG.DB_USER)
@@ -264,8 +258,6 @@ PGDATABASE=$($CONFIG.DB_NAME)
 # ============================================
 JWT_SECRET=$($CONFIG.JWT_SECRET)
 JWT_EXPIRES_IN=15m
-
-# Refresh Token (7 дней)
 REFRESH_TOKEN_EXPIRES_IN=7d
 
 # ============================================
@@ -310,23 +302,21 @@ FRONTEND_URL=$($CONFIG.FRONTEND_URL)
     
     try {
         $envContent | Out-File -FilePath $envPath -Encoding UTF8 -Force
-        Write-Success ".env файл создан: $envPath"
-        Write-Info "⚠️  ВАЖНО: Проверьте и обновите SMTP настройки в .env файле!"
+        Write-Success ".env file created: $envPath"
+        Write-Info "IMPORTANT: Update SMTP settings in .env file!"
     }
     catch {
-        Write-Error "Ошибка при создании .env файла: $_"
+        Write-Error "Failed to create .env file: $_"
         exit 1
     }
 }
 
 function Copy-BackendFiles {
-    Write-Step "Копирование файлов backend"
+    Write-Step "Copying backend files"
     
-    # Проверяем наличие папки backend в текущей директории
     if (Test-Path ".\backend") {
-        Write-Info "Копирование файлов из .\backend в $($CONFIG.BACKEND_DIR)..."
+        Write-Info "Copying files from .\backend to $($CONFIG.BACKEND_DIR)..."
         
-        # Исключаем node_modules и .env при копировании
         $excludeItems = @("node_modules", ".env", "dist", "logs", "uploads")
         
         Get-ChildItem ".\backend" -Recurse | Where-Object {
@@ -348,36 +338,36 @@ function Copy-BackendFiles {
             }
         }
         
-        Write-Success "Файлы backend скопированы"
+        Write-Success "Backend files copied"
     } else {
-        Write-Info "Папка .\backend не найдена"
-        Write-Info "Убедитесь, что файлы backend уже находятся в $($CONFIG.BACKEND_DIR)"
+        Write-Info ".\backend folder not found"
+        Write-Info "Ensure backend files are already in $($CONFIG.BACKEND_DIR)"
     }
 }
 
 function Install-Dependencies {
-    Write-Step "Установка зависимостей"
+    Write-Step "Installing dependencies"
     
     if (-not (Test-Path "$($CONFIG.BACKEND_DIR)\package.json")) {
-        Write-Error "package.json не найден в $($CONFIG.BACKEND_DIR)"
-        Write-Error "Убедитесь, что файлы backend скопированы"
+        Write-Error "package.json not found in $($CONFIG.BACKEND_DIR)"
+        Write-Error "Make sure backend files are copied"
         exit 1
     }
     
     Push-Location $CONFIG.BACKEND_DIR
     
     try {
-        Write-Info "Установка npm зависимостей (это может занять несколько минут)..."
+        Write-Info "Installing npm dependencies (this may take several minutes)..."
         npm install --production 2>&1 | Out-Null
         
         if ($LASTEXITCODE -eq 0) {
-            Write-Success "Зависимости установлены"
+            Write-Success "Dependencies installed"
         } else {
-            throw "npm install завершился с ошибкой"
+            throw "npm install failed"
         }
     }
     catch {
-        Write-Error "Ошибка при установке зависимостей: $_"
+        Write-Error "Failed to install dependencies: $_"
         Pop-Location
         exit 1
     }
@@ -387,38 +377,38 @@ function Install-Dependencies {
 }
 
 function Install-PM2 {
-    Write-Step "Установка PM2"
+    Write-Step "Installing PM2"
     
     if (Test-CommandExists "pm2") {
-        Write-Success "PM2 уже установлен"
+        Write-Success "PM2 already installed"
         return
     }
     
     try {
-        Write-Info "Установка PM2 глобально..."
+        Write-Info "Installing PM2 globally..."
         npm install -g pm2 2>&1 | Out-Null
         
         if (Test-CommandExists "pm2") {
-            Write-Success "PM2 установлен"
+            Write-Success "PM2 installed"
             
-            Write-Info "Установка pm2-windows-startup..."
+            Write-Info "Installing pm2-windows-startup..."
             npm install -g pm2-windows-startup 2>&1 | Out-Null
             
-            Write-Info "Настройка автозапуска PM2..."
+            Write-Info "Configuring PM2 auto-startup..."
             pm2-startup install 2>&1 | Out-Null
-            Write-Success "Автозапуск PM2 настроен"
+            Write-Success "PM2 auto-startup configured"
         } else {
-            throw "PM2 не установлен корректно"
+            throw "PM2 installation failed"
         }
     }
     catch {
-        Write-Error "Ошибка при установке PM2: $_"
+        Write-Error "Failed to install PM2: $_"
         exit 1
     }
 }
 
 function Create-PM2Config {
-    Write-Step "Создание конфигурации PM2"
+    Write-Step "Creating PM2 configuration"
     
     $pm2ConfigPath = "$($CONFIG.BACKEND_DIR)\ecosystem.config.js"
     
@@ -450,48 +440,46 @@ module.exports = {
     
     try {
         $pm2Config | Out-File -FilePath $pm2ConfigPath -Encoding UTF8 -Force
-        Write-Success "ecosystem.config.js создан"
+        Write-Success "ecosystem.config.js created"
     }
     catch {
-        Write-Error "Ошибка при создании PM2 конфигурации: $_"
+        Write-Error "Failed to create PM2 config: $_"
         exit 1
     }
 }
 
 function Run-DatabaseMigrations {
-    Write-Step "Применение миграций базы данных"
+    Write-Step "Running database migrations"
     
     Push-Location $CONFIG.BACKEND_DIR
     
     try {
-        # Проверяем наличие скрипта db:push
         $packageJson = Get-Content "package.json" | ConvertFrom-Json
         
         if ($packageJson.scripts."db:push") {
-            Write-Info "Запуск db:push..."
+            Write-Info "Running db:push..."
             
-            # Пробуем обычный push
             npm run db:push 2>&1 | Tee-Object -Variable output
             
             if ($LASTEXITCODE -ne 0) {
-                Write-Info "Обычный db:push не удался, пробуем с --force..."
+                Write-Info "Standard db:push failed, trying with --force..."
                 npm run db:push -- --force 2>&1 | Tee-Object -Variable output
                 
                 if ($LASTEXITCODE -eq 0) {
-                    Write-Success "Миграции применены (с --force)"
+                    Write-Success "Migrations applied (with --force)"
                 } else {
-                    Write-Error "Не удалось применить миграции"
-                    Write-Info "Вывод: $output"
+                    Write-Error "Failed to apply migrations"
+                    Write-Info "Output: $output"
                 }
             } else {
-                Write-Success "Миграции применены"
+                Write-Success "Migrations applied"
             }
         } else {
-            Write-Info "Скрипт db:push не найден, пропускаем миграции"
+            Write-Info "db:push script not found, skipping migrations"
         }
     }
     catch {
-        Write-Error "Ошибка при применении миграций: $_"
+        Write-Error "Error during migrations: $_"
     }
     finally {
         Pop-Location
@@ -499,35 +487,34 @@ function Run-DatabaseMigrations {
 }
 
 function Start-Application {
-    Write-Step "Запуск приложения через PM2"
+    Write-Step "Starting application via PM2"
     
     Push-Location $CONFIG.BACKEND_DIR
     
     try {
-        # Останавливаем если уже запущено
+        # Stop if already running
         pm2 delete reshim-backend 2>&1 | Out-Null
         
-        Write-Info "Запуск приложения..."
+        Write-Info "Starting application..."
         pm2 start ecosystem.config.js 2>&1 | Out-Null
         
         if ($LASTEXITCODE -eq 0) {
-            Write-Success "Приложение запущено"
+            Write-Success "Application started"
             
-            # Сохраняем конфигурацию для автозапуска
-            Write-Info "Сохранение конфигурации PM2..."
+            Write-Info "Saving PM2 configuration..."
             pm2 save 2>&1 | Out-Null
-            Write-Success "Конфигурация сохранена"
+            Write-Success "Configuration saved"
             
-            # Показываем статус
+            # Show status
             Start-Sleep -Seconds 3
             pm2 status
         } else {
-            throw "Не удалось запустить приложение"
+            throw "Failed to start application"
         }
     }
     catch {
-        Write-Error "Ошибка при запуске приложения: $_"
-        Write-Info "Проверьте логи: pm2 logs reshim-backend"
+        Write-Error "Error starting application: $_"
+        Write-Info "Check logs: pm2 logs reshim-backend"
     }
     finally {
         Pop-Location
@@ -535,7 +522,7 @@ function Start-Application {
 }
 
 function Create-BackupScript {
-    Write-Step "Создание скрипта резервного копирования"
+    Write-Step "Creating backup script"
     
     $scriptsDir = "$($CONFIG.PROJECT_DIR)\scripts"
     if (-not (Test-Path $scriptsDir)) {
@@ -545,21 +532,18 @@ function Create-BackupScript {
     $backupScriptPath = "$scriptsDir\backup.ps1"
     
     $backupScript = @"
-# Скрипт резервного копирования Reshim
-# Автоматически сгенерирован: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+# Reshim Database Backup Script
+# Auto-generated: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
 
 `$backupDir = "$($CONFIG.BACKUP_DIR)"
 `$timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 `$backupFile = "`$backupDir\reshim_`$timestamp.sql"
 
-# Создаем директорию если не существует
 New-Item -ItemType Directory -Path `$backupDir -Force | Out-Null
 
-# PostgreSQL настройки
 `$env:PGPASSWORD = "$($CONFIG.DB_PASSWORD)"
 
-# Создаем backup
-Write-Host "Создание резервной копии БД..." -ForegroundColor Cyan
+Write-Host "Creating database backup..." -ForegroundColor Cyan
 & "$($CONFIG.POSTGRESQL_BIN)\pg_dump.exe" ``
   -U $($CONFIG.DB_USER) ``
   -h localhost ``
@@ -568,125 +552,116 @@ Write-Host "Создание резервной копии БД..." -ForegroundC
   -f `$backupFile
 
 if (`$LASTEXITCODE -eq 0) {
-    Write-Host "✅ Резервная копия создана: `$backupFile" -ForegroundColor Green
+    Write-Host "[OK] Backup created: `$backupFile" -ForegroundColor Green
 } else {
-    Write-Host "❌ Ошибка при создании резервной копии" -ForegroundColor Red
+    Write-Host "[ERROR] Backup failed" -ForegroundColor Red
     exit 1
 }
 
-# Удаляем старые бэкапы (старше 30 дней)
 Get-ChildItem `$backupDir -Filter "*.sql" | 
   Where-Object {`$_.LastWriteTime -lt (Get-Date).AddDays(-30)} | 
   Remove-Item -Force
 
-Write-Host "✅ Старые бэкапы удалены (>30 дней)" -ForegroundColor Green
+Write-Host "[OK] Old backups removed (>30 days)" -ForegroundColor Green
 
-# Очистка
 `$env:PGPASSWORD = ""
 "@
     
     try {
         $backupScript | Out-File -FilePath $backupScriptPath -Encoding UTF8 -Force
-        Write-Success "Скрипт backup.ps1 создан: $backupScriptPath"
-        Write-Info "Настройте Task Scheduler для автоматического запуска"
+        Write-Success "backup.ps1 created: $backupScriptPath"
+        Write-Info "Configure Task Scheduler to run this script automatically"
     }
     catch {
-        Write-Error "Ошибка при создании скрипта резервного копирования: $_"
+        Write-Error "Failed to create backup script: $_"
     }
 }
 
 function Show-Summary {
     Write-Host "`n" -NoNewline
     Write-Host "============================================" -ForegroundColor Green
-    Write-Host "  🎉 РАЗВЕРТЫВАНИЕ ЗАВЕРШЕНО!" -ForegroundColor Green
+    Write-Host "  DEPLOYMENT COMPLETED!" -ForegroundColor Green
     Write-Host "============================================" -ForegroundColor Green
     Write-Host ""
     
-    Write-Host "📊 Информация о развертывании:" -ForegroundColor Cyan
+    Write-Host "Deployment Information:" -ForegroundColor Cyan
     Write-Host ""
-    Write-Host "  Директория проекта:  $($CONFIG.BACKEND_DIR)" -ForegroundColor White
-    Write-Host "  База данных:         $($CONFIG.DB_NAME)" -ForegroundColor White
-    Write-Host "  Пользователь БД:     $($CONFIG.DB_USER)" -ForegroundColor White
-    Write-Host "  API URL:             http://localhost:8000" -ForegroundColor White
-    Write-Host "  Health Check:        http://localhost:8000/health" -ForegroundColor White
+    Write-Host "  Project directory:  $($CONFIG.BACKEND_DIR)" -ForegroundColor White
+    Write-Host "  Database:           $($CONFIG.DB_NAME)" -ForegroundColor White
+    Write-Host "  Database user:      $($CONFIG.DB_USER)" -ForegroundColor White
+    Write-Host "  API URL:            http://localhost:8000" -ForegroundColor White
+    Write-Host "  Health Check:       http://localhost:8000/health" -ForegroundColor White
     Write-Host ""
     
-    Write-Host "📝 Следующие шаги:" -ForegroundColor Cyan
+    Write-Host "Next Steps:" -ForegroundColor Cyan
     Write-Host ""
-    Write-Host "  1. Проверьте статус приложения:" -ForegroundColor Yellow
+    Write-Host "  1. Check application status:" -ForegroundColor Yellow
     Write-Host "     pm2 status" -ForegroundColor White
     Write-Host ""
-    Write-Host "  2. Просмотрите логи:" -ForegroundColor Yellow
+    Write-Host "  2. View logs:" -ForegroundColor Yellow
     Write-Host "     pm2 logs reshim-backend" -ForegroundColor White
     Write-Host ""
-    Write-Host "  3. Проверьте API:" -ForegroundColor Yellow
+    Write-Host "  3. Test API:" -ForegroundColor Yellow
     Write-Host "     curl http://localhost:8000/health" -ForegroundColor White
-    Write-Host "     # или откройте в браузере" -ForegroundColor Gray
     Write-Host ""
-    Write-Host "  4. Обновите SMTP настройки в .env:" -ForegroundColor Yellow
+    Write-Host "  4. Update SMTP settings in .env:" -ForegroundColor Yellow
     Write-Host "     notepad $($CONFIG.BACKEND_DIR)\.env" -ForegroundColor White
     Write-Host ""
-    Write-Host "  5. Настройте IIS Reverse Proxy (опционально)" -ForegroundColor Yellow
-    Write-Host "     См. WINDOWS_SERVER_DEPLOYMENT.md" -ForegroundColor White
-    Write-Host ""
-    Write-Host "  6. Настройте Task Scheduler для бэкапов:" -ForegroundColor Yellow
-    Write-Host "     $($CONFIG.PROJECT_DIR)\scripts\backup.ps1" -ForegroundColor White
+    Write-Host "  5. Configure IIS Reverse Proxy (optional)" -ForegroundColor Yellow
+    Write-Host "     See WINDOWS_SERVER_DEPLOYMENT.md" -ForegroundColor White
     Write-Host ""
     
-    Write-Host "⚠️  ВАЖНО:" -ForegroundColor Red
-    Write-Host "  - Смените пароль БД в production!" -ForegroundColor Yellow
-    Write-Host "  - Настройте SMTP для email уведомлений" -ForegroundColor Yellow
-    Write-Host "  - Настройте SSL сертификат для HTTPS" -ForegroundColor Yellow
-    Write-Host "  - Настройте Firewall (порты 80, 443, 8000)" -ForegroundColor Yellow
+    Write-Host "IMPORTANT:" -ForegroundColor Red
+    Write-Host "  - Change DB password in production!" -ForegroundColor Yellow
+    Write-Host "  - Configure SMTP for email notifications" -ForegroundColor Yellow
+    Write-Host "  - Setup SSL certificate for HTTPS" -ForegroundColor Yellow
+    Write-Host "  - Configure Firewall (ports 80, 443)" -ForegroundColor Yellow
     Write-Host ""
-    
     Write-Host "============================================" -ForegroundColor Green
     Write-Host ""
 }
 
 # ============================================
-# ОСНОВНОЙ ПРОЦЕСС
+# MAIN PROCESS
 # ============================================
 
 Write-Host @"
 
-╔════════════════════════════════════════════════════════════╗
-║                                                            ║
-║   RESHIM BACKEND - АВТОМАТИЧЕСКОЕ РАЗВЕРТЫВАНИЕ           ║
-║   Windows Server Deployment Script v1.0                   ║
-║                                                            ║
-╚════════════════════════════════════════════════════════════╝
+============================================================
+   RESHIM BACKEND - AUTOMATED DEPLOYMENT
+   Windows Server Deployment Script v1.0
+============================================================
 
 "@ -ForegroundColor Cyan
 
-# Проверка прав администратора
+# Check administrator privileges
 if (-not (Test-Administrator)) {
-    Write-Error "Скрипт должен быть запущен от имени администратора!"
-    Write-Info "Правый клик на PowerShell -> Запустить от имени администратора"
+    Write-Error "Script must be run as Administrator!"
+    Write-Info "Right-click PowerShell -> Run as Administrator"
     exit 1
 }
 
-Write-Success "Скрипт запущен с правами администратора"
+Write-Success "Running with Administrator privileges"
 Write-Host ""
 
-# Показываем конфигурацию
-Write-Host "📋 Конфигурация развертывания:" -ForegroundColor Cyan
-Write-Host "  PostgreSQL версия:   14" -ForegroundColor White
-Write-Host "  База данных:         $($CONFIG.DB_NAME)" -ForegroundColor White
-Write-Host "  Директория:          $($CONFIG.BACKEND_DIR)" -ForegroundColor White
+# Show configuration
+Write-Host "Deployment Configuration:" -ForegroundColor Cyan
+Write-Host "  PostgreSQL version:   14" -ForegroundColor White
+Write-Host "  Database:             $($CONFIG.DB_NAME)" -ForegroundColor White
+Write-Host "  Directory:            $($CONFIG.BACKEND_DIR)" -ForegroundColor White
 Write-Host ""
 
-# Подтверждение
-Write-Host "⚠️  Продолжить развертывание? (Y/N): " -ForegroundColor Yellow -NoNewline
+# Confirmation
+Write-Host "Continue with deployment? (Y/N): " -ForegroundColor Yellow -NoNewline
 $confirmation = Read-Host
 if ($confirmation -ne 'Y' -and $confirmation -ne 'y') {
-    Write-Info "Развертывание отменено"
+    Write-Info "Deployment cancelled"
     exit 0
 }
 
 Write-Host ""
 
-# Запускаем развертывание
+# Run deployment
 try {
     Install-NodeJS
     Setup-PostgreSQL
@@ -703,10 +678,10 @@ try {
     Show-Summary
 }
 catch {
-    Write-Error "Критическая ошибка при развертывании: $_"
-    Write-Info "Проверьте логи и повторите попытку"
+    Write-Error "Critical error during deployment: $_"
+    Write-Info "Check logs and try again"
     exit 1
 }
 
-Write-Host "Нажмите любую клавишу для выхода..."
+Write-Host "Press any key to exit..."
 $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
