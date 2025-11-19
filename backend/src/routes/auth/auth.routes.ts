@@ -187,6 +187,35 @@ router.post(
  */
 router.post('/refresh', refreshTokenController);
 
+/**
+ * @swagger
+ * /auth/forgot-password:
+ *   post:
+ *     summary: Запрос на сброс пароля
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: user@example.com
+ *     responses:
+ *       200:
+ *         description: Письмо для сброса пароля отправлено
+ *       400:
+ *         description: Ошибка валидации
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post(
   '/forgot-password',
   forgotPasswordValidator,
@@ -194,6 +223,45 @@ router.post(
   ForgotPasswordController.forgotPassword
 );
 
+/**
+ * @swagger
+ * /auth/reset-password:
+ *   post:
+ *     summary: Сброс пароля по токену
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - password
+ *               - confirmPassword
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 example: reset-token-from-email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 6
+ *                 example: newPassword123
+ *               confirmPassword:
+ *                 type: string
+ *                 format: password
+ *                 example: newPassword123
+ *     responses:
+ *       200:
+ *         description: Пароль успешно изменен
+ *       400:
+ *         description: Ошибка валидации или невалидный токен
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post(
   '/reset-password',
   resetPasswordValidator,
@@ -276,6 +344,38 @@ router.get('/me', authenticate, meController);
  *               $ref: '#/components/schemas/Error'
  */
 router.post('/logout', authenticate, logoutController);
+
+/**
+ * @swagger
+ * /auth/complete-onboarding:
+ *   post:
+ *     summary: Завершить онбординг пользователя
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - role
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [poster, tasker, both]
+ *                 example: both
+ *     responses:
+ *       200:
+ *         description: Онбординг успешно завершен
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post('/complete-onboarding', authenticate, completeOnboardingController);
 
 export default router;

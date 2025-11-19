@@ -213,9 +213,55 @@ router.post(
 );
 
 /**
- * PUT /api/v1/tasks/:id
- * Обновить задачу
- * Protected endpoint - требуется аутентификация и владение задачей
+ * @swagger
+ * /tasks/{id}:
+ *   put:
+ *     summary: Обновить задачу
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               budget_min:
+ *                 type: number
+ *               budget_max:
+ *                 type: number
+ *               deadline:
+ *                 type: string
+ *                 format: date
+ *               location:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Задача успешно обновлена
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Задача не найдена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.put(
   '/:id',
@@ -227,16 +273,62 @@ router.put(
 );
 
 /**
- * DELETE /api/v1/tasks/:id
- * Удалить задачу
- * Protected endpoint - требуется аутентификация и владение задачей
+ * @swagger
+ * /tasks/{id}:
+ *   delete:
+ *     summary: Удалить задачу
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Задача успешно удалена
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Задача не найдена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.delete('/:id', validateUUID('id'), authenticate, deleteTaskController);
 
 /**
- * PUT /api/v1/tasks/:id/complete
- * Завершить задачу
- * Protected endpoint - требуется аутентификация и владение задачей
+ * @swagger
+ * /tasks/{id}/complete:
+ *   put:
+ *     summary: Завершить задачу
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Задача завершена
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.put(
   '/:id/complete',
@@ -246,9 +338,29 @@ router.put(
 );
 
 /**
- * PUT /api/v1/tasks/:id/cancel
- * Отменить задачу
- * Protected endpoint - требуется аутентификация и владение задачей
+ * @swagger
+ * /tasks/{id}/cancel:
+ *   put:
+ *     summary: Отменить задачу
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Задача отменена
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.put(
   '/:id/cancel',
