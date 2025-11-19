@@ -14,8 +14,9 @@ export const logoutController = async (
   try {
     // userId добавляется middleware аутентификации
     const userId = (req as any).userId;
+    const { refreshToken } = req.body;
 
-    await LogoutService.logout(userId);
+    await LogoutService.logout(userId, refreshToken);
 
     successResponse(res, 'Выход выполнен успешно');
   } catch (error) {
