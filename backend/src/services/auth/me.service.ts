@@ -23,7 +23,7 @@ export class MeService {
       role: user.role,
       avatar: user.avatar_url,
       rating: parseFloat(user.rating as any) || 0,
-      reviewsCount: 0,
+      reviewsCount: user.reviews_count || 0,
       completedTasks: user.completed_tasks || 0,
       hasCompletedOnboarding: user.has_completed_onboarding || false,
       createdAt: user.created_at,

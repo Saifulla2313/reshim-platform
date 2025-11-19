@@ -19,6 +19,7 @@ export interface User {
   avatar_url?: string;
   role: UserRole;
   rating: number;
+  reviews_count: number;
   completed_tasks: number;
   email_verified: boolean;
   has_completed_onboarding: boolean;
