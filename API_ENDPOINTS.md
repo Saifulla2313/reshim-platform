@@ -26,6 +26,21 @@ Authorization: Bearer {token}
 
 ## 🔐 Аутентификация
 
+### ⚡ Система токенов
+
+**Access Token:**
+- Время жизни: **15 минут**
+- Используется для всех API запросов
+- Передается в header: `Authorization: Bearer {accessToken}`
+
+**Refresh Token:**
+- Время жизни: **7 дней**
+- Используется для обновления access token
+- Хранится на клиенте безопасно (HttpOnly cookie или secure storage)
+- Каждый refresh token используется только **один раз** (token rotation)
+
+---
+
 ### 1. Регистрация пользователя
 
 **POST** `/auth/register`
@@ -59,12 +74,24 @@ Authorization: Bearer {token}
       "name": "Иван Иванов",
       "email": "ivan@example.com",
       "role": null,
+      "avatar": null,
+      "rating": 0,
+      "reviewsCount": 0,
+      "completedTasks": 0,
+      "hasCompletedOnboarding": false,
       "createdAt": "2025-11-07T10:00:00Z"
     },
-    "token": "jwt-token-here"
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expiresIn": 900
   }
 }
 ```
+
+**Поля ответа:**
+- `accessToken` - Токен для API запросов (15 минут)
+- `refreshToken` - Токен для обновления (7 дней)
+- `expiresIn` - Время жизни access token в секундах (900 = 15 минут)
 
 **Ошибки:**
 ```json
@@ -90,8 +117,7 @@ Authorization: Bearer {token}
 ```json
 {
   "email": "ivan@example.com",
-  "password": "securePassword123",
-  "rememberMe": false
+  "password": "securePassword123"
 }
 ```
 
@@ -109,10 +135,13 @@ Authorization: Bearer {token}
       "avatar": "https://cdn.reshim.com/avatars/user123.jpg",
       "rating": 4.8,
       "reviewsCount": 47,
-      "completedTasks": 52
+      "completedTasks": 52,
+      "hasCompletedOnboarding": true,
+      "createdAt": "2023-03-15T10:00:00Z"
     },
-    "token": "jwt-token-here",
-    "expiresIn": 86400
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expiresIn": 900
   }
 }
 ```
@@ -124,6 +153,10 @@ Authorization: Bearer {token}
   "message": "Неверный email или пароль"
 }
 ```
+
+**Rate Limiting:**
+- Максимум 5 попыток за 15 минут
+- После превышения: `"Слишком много попыток входа. Попробуйте через 15 минут."`
 
 ---
 
@@ -158,17 +191,69 @@ Authorization: Bearer {token}
 
 ---
 
-### 4. Выход из системы
+### 4. Обновить токены
 
-**POST** `/auth/logout`
+**POST** `/auth/refresh`
 
-**Требуется:** Authorization header
+**Описание:** Обновление истекшего access token используя refresh token.
+
+**Тело запроса:**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
 
 **Успешный ответ (200):**
 ```json
 {
   "success": true,
-  "message": "Успешный выход из системы"
+  "message": "Токены успешно обновлены",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expiresIn": 900
+  }
+}
+```
+
+**Важно:**
+- Старый refresh token становится недействительным (token rotation)
+- Используйте новый refresh token для следующего обновления
+- Это защищает от переиспользования украденных токенов
+
+**Ошибки (401):**
+```json
+{
+  "success": false,
+  "message": "Недействительный или истекший refresh token"
+}
+```
+
+---
+
+### 5. Выход из системы
+
+**POST** `/auth/logout`
+
+**Требуется:** Authorization header
+
+**Тело запроса (опционально):**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**Описание:**
+- Если `refreshToken` передан - удаляет только этот токен (logout с одного устройства)
+- Если `refreshToken` НЕ передан - удаляет все токены пользователя (logout со всех устройств)
+
+**Успешный ответ (200):**
+```json
+{
+  "success": true,
+  "message": "Выход выполнен успешно"
 }
 ```
 
