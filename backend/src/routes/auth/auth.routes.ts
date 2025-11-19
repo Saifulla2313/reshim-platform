@@ -7,6 +7,7 @@ import { registerController } from '../../controllers/auth/register.controller';
 import { loginController } from '../../controllers/auth/login.controller';
 import { meController } from '../../controllers/auth/me.controller';
 import { logoutController } from '../../controllers/auth/logout.controller';
+import { refreshTokenController } from '../../controllers/auth/refresh-token.controller';
 import { completeOnboardingController } from '../../controllers/auth/complete-onboarding.controller';
 import { ForgotPasswordController } from '../../controllers/auth/forgot-password.controller';
 import { ResetPasswordController } from '../../controllers/auth/reset-password.controller';
@@ -44,6 +45,8 @@ router.post(
   handleValidation,
   loginController
 );
+
+router.post('/refresh', refreshTokenController);
 
 router.post(
   '/forgot-password',
