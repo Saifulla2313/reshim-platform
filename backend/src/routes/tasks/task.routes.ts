@@ -19,23 +19,190 @@ import { updateTaskValidator } from '../../validators/tasks/update-task.validato
 const router = Router();
 
 /**
- * GET /api/v1/tasks
- * Получить список задач с фильтрацией и пагинацией
- * Public endpoint
+ * @swagger
+ * /tasks:
+ *   get:
+ *     summary: Получить список задач
+ *     description: Получить список задач с фильтрацией, поиском и пагинацией
+ *     tags: [Tasks]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Номер страницы
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Количество задач на странице
+ *       - in: query
+ *         name: category_id
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Фильтр по категории
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [open, in_progress, completed, cancelled]
+ *         description: Фильтр по статусу
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Поиск по названию и описанию
+ *     responses:
+ *       200:
+ *         description: Список задач успешно получен
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     tasks:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         total:
+ *                           type: integer
+ *                         page:
+ *                           type: integer
+ *                         limit:
+ *                           type: integer
+ *                         totalPages:
+ *                           type: integer
  */
 router.get('/', listTasksController);
 
 /**
- * GET /api/v1/tasks/:id
- * Получить задачу по ID
- * Public endpoint
+ * @swagger
+ * /tasks/{id}:
+ *   get:
+ *     summary: Получить задачу по ID
+ *     tags: [Tasks]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID задачи
+ *     responses:
+ *       200:
+ *         description: Задача найдена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *       404:
+ *         description: Задача не найдена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/:id', validateUUID('id'), getTaskController);
 
 /**
- * POST /api/v1/tasks
- * Создать новую задачу
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /tasks:
+ *   post:
+ *     summary: Создать новую задачу
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - description
+ *               - category_id
+ *               - budget_min
+ *               - budget_max
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 minLength: 3
+ *                 maxLength: 200
+ *                 example: Разработать веб-сайт
+ *               description:
+ *                 type: string
+ *                 minLength: 10
+ *                 example: Нужен сайт-визитка для строительной компании
+ *               category_id:
+ *                 type: string
+ *                 format: uuid
+ *                 example: 550e8400-e29b-41d4-a716-446655440000
+ *               budget_min:
+ *                 type: number
+ *                 minimum: 0
+ *                 example: 10000
+ *               budget_max:
+ *                 type: number
+ *                 minimum: 0
+ *                 example: 50000
+ *               deadline:
+ *                 type: string
+ *                 format: date
+ *                 example: 2025-12-31
+ *               location:
+ *                 type: string
+ *                 example: Москва
+ *     responses:
+ *       201:
+ *         description: Задача успешно создана
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *       400:
+ *         description: Ошибка валидации
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Не авторизован
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post(
   '/',
