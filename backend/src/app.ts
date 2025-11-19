@@ -84,6 +84,7 @@ app.get('/health', (_req: Request, res: Response) => {
 // ============================================
 
 // Swagger API Documentation
+// @ts-ignore - TypeScript types for swagger-ui-express are not fully compatible
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { display: none }',
   customSiteTitle: 'Reshim API Documentation',
