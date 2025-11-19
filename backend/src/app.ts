@@ -8,7 +8,9 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
 import { appConfig } from './config/app';
+import { swaggerSpec } from './config/swagger';
 import logger from './utils/logger';
 import { sendError } from './utils/response';
 
@@ -80,6 +82,12 @@ app.get('/health', (_req: Request, res: Response) => {
 // ============================================
 // API ROUTES
 // ============================================
+
+// Swagger API Documentation
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Reshim API Documentation',
+}));
 
 // Базовый маршрут
 app.get(`/api/${appConfig.apiVersion}`, (_req: Request, res: Response) => {
