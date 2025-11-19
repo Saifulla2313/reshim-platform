@@ -19,13 +19,17 @@ export interface UserResponseDto {
 
 export interface AuthResponseDto {
   user: UserResponseDto;
-  token: string;
-  refreshToken?: string;
+  accessToken: string;
+  refreshToken: string;
   expiresIn: number;
 }
 
 export interface TokenResponseDto {
-  token: string;
-  refreshToken?: string;
+  accessToken: string;
+  refreshToken: string;
   expiresIn: number;
+}
+
+export interface RefreshTokenRequestDto {
+  refreshToken: string;
 }

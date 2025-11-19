@@ -14,8 +14,10 @@ export const loginController = async (
 ): Promise<void> => {
   try {
     const data: LoginRequestDto = req.body;
+    const ipAddress = req.ip || req.socket.remoteAddress;
+    const userAgent = req.get('user-agent');
 
-    const result = await LoginService.login(data);
+    const result = await LoginService.login(data, ipAddress, userAgent);
 
     successResponse(res, 'Успешный вход', result);
   } catch (error: any) {
