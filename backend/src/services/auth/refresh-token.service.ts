@@ -45,7 +45,7 @@ export class RefreshTokenService {
     }
 
     // Проверка активности аккаунта
-    if (!user.is_active) {
+    if (!(user as any).is_active) {
       throw new Error('Аккаунт деактивирован');
     }
 

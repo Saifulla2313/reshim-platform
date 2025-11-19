@@ -7,7 +7,6 @@ import { RefreshTokenRepository } from '../../repositories/refresh-token.reposit
 import { comparePassword } from '../../utils/password';
 import { generateTokenPair } from '../../utils/jwt';
 import { hashToken } from '../../utils/crypto';
-import { jwtConfig } from '../../config/jwt';
 import { LoginRequestDto } from '../../types/auth/auth.request.dto';
 import { AuthResponseDto } from '../../types/auth/auth.response.dto';
 
@@ -25,7 +24,7 @@ export class LoginService {
     }
 
     // Проверка активности аккаунта
-    if (!user.is_active) {
+    if (!(user as any).is_active) {
       throw new Error('Аккаунт деактивирован');
     }
 

@@ -18,7 +18,34 @@ The backend is an Express.js application written in TypeScript, following a laye
 PostgreSQL 14+ is used as the DBMS, featuring a schema with 8 tables (users, categories, tasks, offers, reviews, notifications, refresh_tokens, password_reset_tokens). The design includes extensive indexing (15+), database triggers (12+) for data consistency and rating recalculations, and full-text search capabilities for Russian language content. PostgreSQL was chosen for its ACID compliance, robust features, and community support.
 
 ### Authentication & Authorization
-The platform uses a JWT-based strategy. Short-lived access tokens (15 minutes) handle API authentication, while long-lived refresh tokens (7 days) stored in the database manage token renewal. Passwords are secured with Bcrypt (10 salt rounds). The flow involves user registration/login, JWT issuance, API request authentication, token refreshing, and password reset functionality.
+The platform uses a JWT-based dual-token strategy with security best practices:
+
+**Token System:**
+- **Access Tokens**: Short-lived (15 minutes), used for API authentication, contain user claims (userId, email, role)
+- **Refresh Tokens**: Long-lived (7 days), stored hashed (SHA-256) in database with IP/User-Agent metadata
+- **Token Rotation**: Enforced security - old refresh token deleted when new pair generated
+- **Storage**: Refresh tokens stored as hashed values in `refresh_tokens` table
+
+**Security Features:**
+- Bcrypt password hashing (10 salt rounds)
+- JWT token signing with secret keys
+- Joi validation for request data
+- SQL injection protection via parameterized queries
+- Rate limiting on authentication endpoints
+- Device-specific and global logout support
+
+**Authentication Flow:**
+1. **Register/Login**: Returns both access token and refresh token
+2. **API Requests**: Client sends access token in Authorization header
+3. **Token Refresh**: Client exchanges refresh token for new token pair (old refresh token invalidated)
+4. **Logout**: Supports device-specific (single refresh token) or global (all tokens) revocation
+
+**Implementation:**
+- `POST /auth/register` - Creates user, returns token pair
+- `POST /auth/login` - Authenticates user, returns token pair
+- `POST /auth/refresh` - Exchanges refresh token for new pair (token rotation)
+- `POST /auth/logout` - Revokes refresh tokens (device or global)
+- Middleware: JWT verification for protected routes
 
 ## External Dependencies
 
