@@ -14,8 +14,10 @@ export const registerController = async (
 ): Promise<void> => {
   try {
     const data: RegisterRequestDto = req.body;
+    const ipAddress = req.ip || req.socket.remoteAddress;
+    const userAgent = req.get('user-agent');
 
-    const result = await RegisterService.register(data);
+    const result = await RegisterService.register(data, ipAddress, userAgent);
 
     successResponse(
       res,
