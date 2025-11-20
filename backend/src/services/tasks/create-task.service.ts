@@ -17,7 +17,7 @@ export class CreateTaskService {
     userId: string,
     data: CreateTaskRequestDto
   ): Promise<TaskResponseDto> {
-    const { title, description, category_id, budget_min, budget_max, deadline, location } = data;
+    const { title, description, category_id, budget_type, budget_min, budget_max, hourly_rate, deadline, location } = data;
 
     logger.info('Checking category existence:', { category_id, data });
 
@@ -30,9 +30,16 @@ export class CreateTaskService {
       throw new NotFoundError('Категория не найдена');
     }
 
-    // Валидация бюджета
-    if (budget_min > budget_max) {
-      throw new ValidationError('Минимальный бюджет не может быть больше максимального');
+    // Валидация бюджета в зависимости от типа
+    if (budget_type === 'fixed') {
+      if (!budget_min || !budget_max) {
+        throw new ValidationError('Для фиксированного бюджета необходимо указать минимум и максимум');
+      }
+      if (budget_min > budget_max) {
+        throw new ValidationError('Минимальный бюджет не может быть больше максимального');
+      }
+    } else if (budget_type === 'hourly' && !hourly_rate) {
+      throw new ValidationError('Для почасовой оплаты необходимо указать ставку');
     }
 
     // Создание задачи
@@ -41,8 +48,10 @@ export class CreateTaskService {
       description,
       category_id,
       poster_id: userId,
+      budget_type,
       budget_min,
       budget_max,
+      hourly_rate,
       deadline: deadline ? new Date(deadline) : undefined,
       location,
     });
@@ -65,8 +74,10 @@ export class CreateTaskService {
       posterName: taskWithDetails.poster_name,
       posterAvatar: taskWithDetails.poster_avatar,
       posterRating: parseFloat(taskWithDetails.poster_rating as any) || 0,
-      budgetMin: parseFloat(taskWithDetails.budget_min as any),
-      budgetMax: parseFloat(taskWithDetails.budget_max as any),
+      budgetType: taskWithDetails.budget_type,
+      budgetMin: taskWithDetails.budget_min ? parseFloat(taskWithDetails.budget_min as any) : undefined,
+      budgetMax: taskWithDetails.budget_max ? parseFloat(taskWithDetails.budget_max as any) : undefined,
+      hourlyRate: taskWithDetails.hourly_rate ? parseFloat(taskWithDetails.hourly_rate as any) : undefined,
       deadline: taskWithDetails.deadline,
       location: taskWithDetails.location,
       status: taskWithDetails.status,

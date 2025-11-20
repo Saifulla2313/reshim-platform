@@ -145,30 +145,41 @@ router.get('/:id', validateUUID('id'), getTaskController);
  *               - title
  *               - description
  *               - category_id
- *               - budget_min
- *               - budget_max
+ *               - budget_type
  *             properties:
  *               title:
  *                 type: string
- *                 minLength: 3
+ *                 minLength: 10
  *                 maxLength: 200
  *                 example: Разработать веб-сайт
  *               description:
  *                 type: string
- *                 minLength: 10
- *                 example: Нужен сайт-визитка для строительной компании
+ *                 minLength: 50
+ *                 example: Нужен сайт-визитка для строительной компании с адаптивным дизайном
  *               category_id:
  *                 type: string
  *                 format: uuid
  *                 example: 550e8400-e29b-41d4-a716-446655440000
+ *               budget_type:
+ *                 type: string
+ *                 enum: [negotiable, fixed, hourly]
+ *                 example: fixed
+ *                 description: Тип бюджета - negotiable (договорной), fixed (фиксированный), hourly (почасовой)
  *               budget_min:
  *                 type: number
  *                 minimum: 0
  *                 example: 10000
+ *                 description: Минимальный бюджет (обязателен для budget_type=fixed)
  *               budget_max:
  *                 type: number
  *                 minimum: 0
  *                 example: 50000
+ *                 description: Максимальный бюджет (обязателен для budget_type=fixed)
+ *               hourly_rate:
+ *                 type: number
+ *                 minimum: 0
+ *                 example: 1500
+ *                 description: Почасовая ставка в рублях (обязательна для budget_type=hourly)
  *               deadline:
  *                 type: string
  *                 format: date

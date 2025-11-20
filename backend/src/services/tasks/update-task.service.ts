@@ -80,14 +80,20 @@ export class UpdateTaskService {
       }
     }
 
-    // Валидация бюджета
-    if (data.budget_min !== undefined || data.budget_max !== undefined) {
-      const budgetMin = data.budget_min ?? parseFloat(task.budget_min as any);
-      const budgetMax = data.budget_max ?? parseFloat(task.budget_max as any);
-      
-      if (budgetMin > budgetMax) {
-        throw new ValidationError('Минимальный бюджет не может быть больше максимального');
+    // Валидация бюджета в зависимости от типа
+    const budgetType = data.budget_type ?? task.budget_type;
+    
+    if (budgetType === 'fixed') {
+      if (data.budget_min !== undefined || data.budget_max !== undefined) {
+        const budgetMin = data.budget_min ?? (task.budget_min ? parseFloat(task.budget_min as any) : 0);
+        const budgetMax = data.budget_max ?? (task.budget_max ? parseFloat(task.budget_max as any) : 0);
+        
+        if (budgetMin > budgetMax) {
+          throw new ValidationError('Минимальный бюджет не может быть больше максимального');
+        }
       }
+    } else if (budgetType === 'hourly' && data.hourly_rate === undefined && !task.hourly_rate) {
+      throw new ValidationError('Для почасовой оплаты необходимо указать ставку');
     }
 
     // Обновление задачи
@@ -113,8 +119,10 @@ export class UpdateTaskService {
       posterName: taskWithDetails.poster_name,
       posterAvatar: taskWithDetails.poster_avatar,
       posterRating: parseFloat(taskWithDetails.poster_rating as any) || 0,
-      budgetMin: parseFloat(taskWithDetails.budget_min as any),
-      budgetMax: parseFloat(taskWithDetails.budget_max as any),
+      budgetType: taskWithDetails.budget_type,
+      budgetMin: taskWithDetails.budget_min ? parseFloat(taskWithDetails.budget_min as any) : undefined,
+      budgetMax: taskWithDetails.budget_max ? parseFloat(taskWithDetails.budget_max as any) : undefined,
+      hourlyRate: taskWithDetails.hourly_rate ? parseFloat(taskWithDetails.hourly_rate as any) : undefined,
       deadline: taskWithDetails.deadline,
       location: taskWithDetails.location,
       status: taskWithDetails.status,

@@ -11,8 +11,10 @@ export interface Task {
   category_id: string;
   poster_id: string;
   assigned_tasker_id?: string | null;
-  budget_min: number;
-  budget_max: number;
+  budget_type: 'negotiable' | 'fixed' | 'hourly';
+  budget_min?: number | null;
+  budget_max?: number | null;
+  hourly_rate?: number | null;
   deadline?: Date;
   location?: string;
   status: 'open' | 'in_progress' | 'completed' | 'cancelled';
@@ -39,14 +41,16 @@ export class TaskRepository {
     description: string;
     category_id: string;
     poster_id: string;
-    budget_min: number;
-    budget_max: number;
+    budget_type: 'negotiable' | 'fixed' | 'hourly';
+    budget_min?: number;
+    budget_max?: number;
+    hourly_rate?: number;
     deadline?: Date;
     location?: string;
   }): Promise<Task> {
     const query = `
-      INSERT INTO tasks (title, description, category_id, poster_id, budget_min, budget_max, deadline, location)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO tasks (title, description, category_id, poster_id, budget_type, budget_min, budget_max, hourly_rate, deadline, location)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
     `;
     
@@ -55,8 +59,10 @@ export class TaskRepository {
       data.description,
       data.category_id,
       data.poster_id,
-      data.budget_min,
-      data.budget_max,
+      data.budget_type,
+      data.budget_min || null,
+      data.budget_max || null,
+      data.hourly_rate || null,
       data.deadline,
       data.location,
     ]);

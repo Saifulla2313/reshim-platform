@@ -31,6 +31,13 @@ const updateTaskSchema = Joi.object({
       'string.guid': 'Некорректный ID категории',
     }),
   
+  budget_type: Joi.string()
+    .valid('negotiable', 'fixed', 'hourly')
+    .optional()
+    .messages({
+      'any.only': 'Тип бюджета должен быть: negotiable, fixed или hourly',
+    }),
+  
   budget_min: Joi.number()
     .min(0)
     .optional()
@@ -43,6 +50,13 @@ const updateTaskSchema = Joi.object({
     .optional()
     .messages({
       'number.min': 'Максимальный бюджет не может быть отрицательным',
+    }),
+  
+  hourly_rate: Joi.number()
+    .min(0)
+    .optional()
+    .messages({
+      'number.min': 'Почасовая ставка не может быть отрицательной',
     }),
   
   deadline: Joi.date()

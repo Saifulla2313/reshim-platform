@@ -2,6 +2,8 @@
  * DTOs для ответов API задач
  */
 
+export type BudgetType = 'negotiable' | 'fixed' | 'hourly';
+
 export interface TaskResponseDto {
   id: string;
   title: string;
@@ -12,8 +14,10 @@ export interface TaskResponseDto {
   posterName?: string;
   posterAvatar?: string;
   posterRating?: number;
-  budgetMin: number;
-  budgetMax: number;
+  budgetType: BudgetType;
+  budgetMin?: number;
+  budgetMax?: number;
+  hourlyRate?: number;
   deadline?: Date;
   location?: string;
   status: 'open' | 'in_progress' | 'completed' | 'cancelled';

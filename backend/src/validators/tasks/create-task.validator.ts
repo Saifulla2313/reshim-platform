@@ -34,20 +34,48 @@ const createTaskSchema = Joi.object({
       'any.required': 'Категория обязательна',
     }),
   
-  budget_min: Joi.number()
-    .min(0)
+  budget_type: Joi.string()
+    .valid('negotiable', 'fixed', 'hourly')
     .required()
     .messages({
+      'any.only': 'Тип бюджета должен быть: negotiable, fixed или hourly',
+      'any.required': 'Тип бюджета обязателен',
+    }),
+  
+  budget_min: Joi.number()
+    .min(0)
+    .when('budget_type', {
+      is: 'fixed',
+      then: Joi.required(),
+      otherwise: Joi.optional(),
+    })
+    .messages({
       'number.min': 'Минимальный бюджет не может быть отрицательным',
-      'any.required': 'Минимальный бюджет обязателен',
+      'any.required': 'Минимальный бюджет обязателен для фиксированного бюджета',
     }),
   
   budget_max: Joi.number()
     .min(Joi.ref('budget_min'))
-    .required()
+    .when('budget_type', {
+      is: 'fixed',
+      then: Joi.required(),
+      otherwise: Joi.optional(),
+    })
     .messages({
       'number.min': 'Максимальный бюджет не может быть меньше минимального',
-      'any.required': 'Максимальный бюджет обязателен',
+      'any.required': 'Максимальный бюджет обязателен для фиксированного бюджета',
+    }),
+  
+  hourly_rate: Joi.number()
+    .min(0)
+    .when('budget_type', {
+      is: 'hourly',
+      then: Joi.required(),
+      otherwise: Joi.optional(),
+    })
+    .messages({
+      'number.min': 'Почасовая ставка не может быть отрицательной',
+      'any.required': 'Почасовая ставка обязательна для почасовой оплаты',
     }),
   
   deadline: Joi.date()
