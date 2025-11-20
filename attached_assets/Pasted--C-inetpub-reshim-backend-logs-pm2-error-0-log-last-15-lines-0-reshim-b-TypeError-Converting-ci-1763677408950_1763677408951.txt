@@ -1,0 +1,31 @@
+
+C:\inetpub\reshim\backend\logs\pm2-error-0.log last 15 lines:
+0|reshim-b | TypeError: Converting circular structure to JSON
+0|reshim-b |     --> starting at object with constructor 'SourceFileObject'
+0|reshim-b |     |     property 'statements' -> object with constructor 'Array'
+0|reshim-b |     |     index 0 -> object with constructor 'NodeObject'
+0|reshim-b |     --- property 'parent' closes the circle
+0|reshim-b |     at stringify (<anonymous>)
+0|reshim-b |     at writeChannelMessage (node:internal/child_process/serialization:164:20)
+0|reshim-b |     at process.target._send (node:internal/child_process:851:17)
+0|reshim-b |     at process.target.send (node:internal/child_process:751:19)
+0|reshim-b |     at process.send (C:\Users\Admin\AppData\Roaming\npm\node_modules\pm2\lib\ProcessContainer.js:52:21)
+0|reshim-b |     at process.uncaughtListener (C:\Users\Admin\AppData\Roaming\npm\node_modules\pm2\lib\ProcessContainer.js:260:19)
+0|reshim-b |     at process.emit (node:events:520:35)
+0|reshim-b |     at process.emit (node:domain:489:12)
+0|reshim-b |     at process.emit.sharedData.processEmitHook.installedValue [as emit] (C:\inetpub\reshim\backend\node_modules\@cspotcode\source-map-support\source-map-support.js:745:40)
+0|reshim-b |     at process._fatalException (node:internal/process/execution:159:25)
+
+C:\inetpub\reshim\backend\logs\pm2-error-1.log last 15 lines:
+1|reshim-b | TypeError: Converting circular structure to JSON
+1|reshim-b |     --> starting at object with constructor 'SourceFileObject'
+1|reshim-b |     |     property 'statements' -> object with constructor 'Array'
+1|reshim-b |     |     index 0 -> object with constructor 'NodeObject'
+1|reshim-b |     --- property 'parent' closes the circle
+1|reshim-b |     at stringify (<anonymous>)
+1|reshim-b |     at writeChannelMessage (node:internal/child_process/serialization:164:20)
+1|reshim-b |     at process.target._send (node:internal/child_process:851:17)
+1|reshim-b |     at process.target.send (node:internal/child_process:751:19)
+1|reshim-b |     at process.send (C:\Users\Admin\AppData\Roaming\npm\node_modules\pm2\lib\ProcessContainer.js:52:21)
+1|reshim-b |     at process.uncaughtListener (C:\Users\Admin\AppData\Roaming\npm\node_modules\pm2\lib\ProcessContainer.js:260:19)
+1|reshim-b |     at process.emit (node:events:520:35)
