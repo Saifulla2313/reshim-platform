@@ -7,6 +7,7 @@ import { CategoryRepository } from '../../repositories/category.repository';
 import { CreateTaskRequestDto } from '../../types/tasks/task.request.dto';
 import { TaskResponseDto } from '../../types/tasks/task.response.dto';
 import { NotFoundError, ValidationError } from '../../utils/errors';
+import logger from '../../utils/logger';
 
 export class CreateTaskService {
   /**
@@ -18,8 +19,13 @@ export class CreateTaskService {
   ): Promise<TaskResponseDto> {
     const { title, description, category_id, budget_min, budget_max, deadline, location } = data;
 
+    logger.info('Checking category existence:', { category_id, data });
+
     // Проверка существования категории
     const categoryExists = await CategoryRepository.exists(category_id);
+    
+    logger.info('Category existence check result:', { category_id, categoryExists });
+    
     if (!categoryExists) {
       throw new NotFoundError('Категория не найдена');
     }
