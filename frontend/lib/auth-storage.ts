@@ -2,7 +2,8 @@
  * Утилиты для работы с JWT токеном в localStorage
  */
 
-const TOKEN_KEY = 'reshim_auth_token';
+const ACCESS_TOKEN_KEY = 'reshim_access_token';
+const REFRESH_TOKEN_KEY = 'reshim_refresh_token';
 const USER_KEY = 'reshim_user';
 
 export interface StoredUser {
@@ -20,21 +21,40 @@ export interface StoredUser {
 
 export const authStorage = {
   /**
-   * Сохранить токен и данные пользователя после логина/регистрации
+   * Сохранить токены и данные пользователя после логина/регистрации
    */
-  setAuth(token: string, user: StoredUser): void {
+  setAuth(accessToken: string, refreshToken: string, user: StoredUser): void {
     if (typeof window === 'undefined') return;
     
-    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   },
 
   /**
-   * Получить токен
+   * Получить access token
    */
   getToken(): string | null {
     if (typeof window === 'undefined') return null;
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(ACCESS_TOKEN_KEY);
+  },
+
+  /**
+   * Получить refresh token
+   */
+  getRefreshToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(REFRESH_TOKEN_KEY);
+  },
+
+  /**
+   * Обновить токены
+   */
+  updateTokens(accessToken: string, refreshToken: string): void {
+    if (typeof window === 'undefined') return;
+    
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   },
 
   /**
@@ -66,7 +86,8 @@ export const authStorage = {
   clearAuth(): void {
     if (typeof window === 'undefined') return;
     
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
   },
 

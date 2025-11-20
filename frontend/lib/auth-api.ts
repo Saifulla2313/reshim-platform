@@ -18,7 +18,8 @@ interface LoginData {
 
 interface AuthResponse {
   user: StoredUser;
-  token: string;
+  accessToken: string;
+  refreshToken: string;
   expiresIn: number;
 }
 
@@ -32,7 +33,7 @@ export async function register(data: RegisterData): Promise<StoredUser> {
     { requireAuth: false }
   );
 
-  authStorage.setAuth(response.token, response.user);
+  authStorage.setAuth(response.accessToken, response.refreshToken, response.user);
   
   return response.user;
 }
@@ -47,7 +48,7 @@ export async function login(data: LoginData): Promise<StoredUser> {
     { requireAuth: false }
   );
 
-  authStorage.setAuth(response.token, response.user);
+  authStorage.setAuth(response.accessToken, response.refreshToken, response.user);
   
   return response.user;
 }
@@ -57,7 +58,8 @@ export async function login(data: LoginData): Promise<StoredUser> {
  */
 export async function logout(): Promise<void> {
   try {
-    await api.post('/auth/logout');
+    const refreshToken = authStorage.getRefreshToken();
+    await api.post('/auth/logout', { refreshToken });
   } finally {
     authStorage.clearAuth();
   }
