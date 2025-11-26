@@ -1,67 +1,190 @@
-# Reshim Platform - Task and Service Marketplace
+# Настройка проекта в Replit
 
-## Overview
-Reshim is a Russian-language marketplace platform connecting task posters (clients) with taskers (service providers). The platform enables users to publish tasks, browse available opportunities, submit offers, and leave reviews. It supports three user roles: Poster, Tasker, and Both. The project's ambition is to create a robust and user-friendly platform for the service marketplace in Russia.
+## 📋 Обзор
 
-## User Preferences
-Preferred communication style: Simple, everyday language.
+Этот проект "Решим" представляет собой платформу для публикации задач и поиска исполнителей. Проект состоит из двух частей:
 
-## System Architecture
+- **Frontend**: Next.js 16 с React 19, TypeScript, Tailwind CSS (корневая директория)
+- **Backend**: Express.js с TypeScript, PostgreSQL (директория `/backend`)
 
-### Frontend Architecture
-The frontend is built with Next.js 16 (App Router) using React 19 and TypeScript. It utilizes Radix UI primitives for a consistent design system, styled with Tailwind CSS v4 for dark mode support. Animations are handled by Motion library. State management uses the Context API via `AppContext` for global state. The frontend runs on port 5000.
+## 🚀 Быстрый старт в Replit
 
-### Backend Architecture
-The backend is an Express.js application written in TypeScript, following a layered architecture (Controller → Service → Model). It uses a comprehensive middleware stack for security (Helmet, CORS, rate limiting), logging (Morgan, Winston), and error handling. Security features include Bcrypt for password hashing, JWT for authentication, Joi for validation, and SQL injection protection. The backend API runs on port 8000.
+### 1. Переменные окружения
 
-### Database Architecture
-PostgreSQL 14+ is used as the DBMS, featuring a schema with 8 tables (users, categories, tasks, offers, reviews, notifications, refresh_tokens, password_reset_tokens). The design includes extensive indexing (15+), database triggers (12+) for data consistency and rating recalculations, and full-text search capabilities for Russian language content. PostgreSQL was chosen for its ACID compliance, robust features, and community support.
+Для работы приложения необходимо настроить следующие переменные окружения в Replit Secrets:
 
-### Authentication & Authorization
-The platform uses a JWT-based dual-token strategy with security best practices:
+#### Frontend (.env.local)
+```bash
+# ВАЖНО: Backend API работает на порту 8000, НЕ 5000!
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+NEXT_PUBLIC_APP_NAME=Решим
+```
 
-**Token System:**
-- **Access Tokens**: Short-lived (15 minutes), used for API authentication, contain user claims (userId, email, role)
-- **Refresh Tokens**: Long-lived (7 days), stored hashed (SHA-256) in database with IP/User-Agent metadata
-- **Token Rotation**: Enforced security - old refresh token deleted when new pair generated
-- **Storage**: Refresh tokens stored as hashed values in `refresh_tokens` table
+> **⚠️ Важно:** Frontend работает на порту **5000**, а Backend API на порту **8000**.  
+> При разработке нужно запустить оба сервера одновременно!
 
-**Security Features:**
-- Bcrypt password hashing (10 salt rounds)
-- JWT token signing with secret keys
-- Joi validation for request data
-- SQL injection protection via parameterized queries
-- Rate limiting on authentication endpoints
-- Device-specific and global logout support
+#### Backend (backend/.env)
+```bash
+# Сервер
+PORT=8000
+NODE_ENV=development
 
-**Authentication Flow:**
-1. **Register/Login**: Returns both access token and refresh token
-2. **API Requests**: Client sends access token in Authorization header
-3. **Token Refresh**: Client exchanges refresh token for new token pair (old refresh token invalidated)
-4. **Logout**: Supports device-specific (single refresh token) or global (all tokens) revocation
+# База данных PostgreSQL
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=reshim_db
+DB_USER=postgres
+DB_PASSWORD=your_password_here
+DB_SSL=false
 
-**Implementation:**
-- `POST /auth/register` - Creates user, returns token pair
-- `POST /auth/login` - Authenticates user, returns token pair
-- `POST /auth/refresh` - Exchanges refresh token for new pair (token rotation)
-- `POST /auth/logout` - Revokes refresh tokens (device or global)
-- Middleware: JWT verification for protected routes
+# JWT
+JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
+JWT_ACCESS_TOKEN_EXPIRY=15m
+JWT_REFRESH_TOKEN_EXPIRY=7d
 
-## External Dependencies
+# CORS
+CORS_ORIGIN=http://localhost:5000
+```
 
-### Frontend Dependencies
-- **UI Framework**: `next@16.0.1`, `react@19.2.0`, `react-dom@19.2.0`
-- **Component Library**: `@radix-ui/*`, `lucide-react@0.552.0`, `embla-carousel-react@8.6.0`
-- **Styling**: `tailwindcss@4`, `tailwind-merge@3.3.1`, `class-variance-authority@0.7.1`
-- **Utilities**: `date-fns@4.1.0`, `react-day-picker@9.11.1`, `motion@12.23.24`, `react-resizable-panels@3.0.6`
+### 2. Установка зависимостей
 
-### Backend Dependencies
-- **Core Framework**: `express@4.18.2`, `typescript@5.x`, `ts-node`, `nodemon`
-- **Database**: `pg@8.11.3`
-- **Security & Authentication**: `bcrypt@5.1.1`, `jsonwebtoken@9.0.2`, `helmet@7.1.0`, `cors@2.8.5`, `express-rate-limit@7.1.5`
-- **Validation & Logging**: `joi@17.11.0`, `winston@3.11.0`, `morgan@1.10.0`
-- **Utilities**: `dotenv@16.3.1`, `compression@1.7.4`, `multer@1.4.5-lts.1`
-- **Development Tools**: `eslint`, `@typescript-eslint/*`, `jest`, `ts-jest`
+Frontend (выполняется автоматически):
+```bash
+npm install
+```
 
-### Third-Party Services
-- **Database**: PostgreSQL (local or cloud-hosted)
+Backend (если нужно):
+```bash
+cd backend
+npm install
+```
+
+### 3. Настройка базы данных
+
+Для работы backend требуется PostgreSQL. В Replit можно использовать встроенную PostgreSQL database:
+
+1. Откройте вкладку "Database" в Replit
+2. Создайте новую PostgreSQL базу данных
+3. Используйте предоставленные Replit переменные окружения (DATABASE_URL, PGHOST, PGPORT, etc.)
+
+Выполните миграции:
+```bash
+cd backend
+npm run migrate
+npm run seed  # опционально, для тестовых данных
+```
+
+### 4. Запуск проекта
+
+В Replit проект запускается автоматически через workflow, который выполняет:
+```bash
+npm run dev
+```
+
+Это запустит Next.js dev server на порту 5000, доступный по адресу:
+- Локально: `http://localhost:5000`
+- В Replit: через встроенный webview
+
+## 🔧 Конфигурация Replit
+
+### Workflow
+Проект настроен на запуск frontend через workflow:
+- **Команда**: `npm run dev`
+- **Порт**: 5000 (обязательно для webview в Replit)
+- **Host**: 0.0.0.0 (для доступа из браузера)
+
+### Backend запуск (обязательно для API!)
+Backend работает отдельно на порту **8000** и должен быть запущен одновременно с frontend:
+```bash
+cd backend
+npm run dev
+```
+
+> **⚠️ Критично:** Без запущенного backend на порту 8000, все API запросы с frontend будут падать с ошибкой подключения. Frontend отправляет запросы на `http://localhost:8000/api/v1`.
+
+## 📁 Структура проекта
+
+```
+/
+├── app/                    # Next.js App Router pages
+├── components/            # React компоненты
+│   ├── ui/               # UI компоненты (buttons, inputs, etc.)
+│   ├── Login.tsx
+│   ├── Register.tsx
+│   ├── HomePage.tsx
+│   └── ...
+├── context/              # React Context providers
+├── backend/              # Express.js Backend API
+│   ├── src/
+│   │   ├── config/       # Конфигурация (DB, JWT, App)
+│   │   ├── database/     # Миграции и seeds
+│   │   ├── types/        # TypeScript типы
+│   │   └── utils/        # Утилиты
+│   └── package.json
+├── public/               # Статические файлы
+├── package.json          # Frontend dependencies
+└── README.md
+```
+
+## 📚 Документация
+
+Проект содержит подробную документацию:
+
+- `README.md` - Основная документация Next.js
+- `STATUS.md` - Статус разработки проекта
+- `DATABASE_SCHEMA.md` - Схема базы данных PostgreSQL
+- `API_ENDPOINTS.md` - Документация API endpoints
+- `BACKEND_README.md` - Документация backend
+- `BACKEND_TASKS.md` - Список задач для разработки
+- `AUTHENTICATION.md` - Система аутентификации
+- `BUSINESS_LOGIC.md` - Бизнес-правила
+- `INTEGRATION_GUIDE.md` - Руководство по интеграции frontend-backend
+
+## 🔐 Безопасность
+
+- Не коммитьте .env файлы (они в .gitignore)
+- Используйте Replit Secrets для хранения чувствительных данных
+- Измените JWT_SECRET на production
+- Backend использует bcrypt для хеширования паролей
+- Реализован rate limiting для защиты от атак
+
+## ⚠️ Важные замечания для Replit
+
+1. **Порт 5000 обязателен** для webview - не меняйте его
+2. **Host 0.0.0.0** обязателен для доступа извне
+3. Backend должен работать на другом порту (8000)
+4. Используйте встроенную PostgreSQL database от Replit
+5. CORS настроен на localhost:5000 для dev режима
+
+## 🐛 Устранение неполадок
+
+### Frontend не запускается
+```bash
+# Очистите кеш и переустановите зависимости
+rm -rf .next node_modules package-lock.json
+npm install
+npm run dev
+```
+
+### Backend ошибки подключения к БД
+- Проверьте переменные окружения в backend/.env
+- Убедитесь что PostgreSQL запущена в Replit
+- Проверьте что миграции выполнены: `cd backend && npm run migrate`
+
+### Ошибки TypeScript/LSP
+- Backend использует отдельный tsconfig.json
+- LSP ошибки в backend/src/config/ - это нормально до установки зависимостей
+- Выполните `cd backend && npm install`
+
+## 🎯 Следующие шаги
+
+1. Настройте переменные окружения
+2. Создайте PostgreSQL database в Replit
+3. Запустите frontend (npm run dev)
+4. Запустите backend отдельно (cd backend && npm run dev)
+5. Откройте webview и проверьте работу приложения
+6. Следуйте BACKEND_TASKS.md для дальнейшей разработки
+
+## 📞 Поддержка
+
+Для вопросов обращайтесь к документации в корне проекта или проверьте STATUS.md для текущего состояния разработки.
