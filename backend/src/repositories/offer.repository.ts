@@ -165,6 +165,22 @@ export class OfferRepository {
   }
 
   /**
+   * Найти отклик по задаче и исполнителю
+   */
+  static async findByTaskAndTasker(
+    taskId: string,
+    taskerId: string
+  ): Promise<Offer | null> {
+    const query = `
+      SELECT * FROM offers 
+      WHERE task_id = $1 AND tasker_id = $2
+    `;
+    
+    const result = await pool.query<Offer>(query, [taskId, taskerId]);
+    return result.rows[0] || null;
+  }
+
+  /**
    * Обновить статус отклика
    */
   static async updateStatus(

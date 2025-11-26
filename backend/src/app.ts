@@ -108,6 +108,7 @@ import categoryRoutes from './routes/categories.routes';
 import userRoutes from './routes/users/user.routes';
 import reviewRoutes from './routes/reviews/review.routes';
 import notificationRoutes from './routes/notifications/notification.routes';
+import chatRoutes from './routes/chat/chat.routes';
 
 app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
 app.use(`/api/${appConfig.apiVersion}/tasks`, taskRoutes);
@@ -116,6 +117,7 @@ app.use(`/api/${appConfig.apiVersion}/categories`, categoryRoutes);
 app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
 app.use(`/api/${appConfig.apiVersion}/reviews`, reviewRoutes);
 app.use(`/api/${appConfig.apiVersion}/notifications`, notificationRoutes);
+app.use(`/api/${appConfig.apiVersion}`, chatRoutes);
 
 // ============================================
 // ERROR HANDLING

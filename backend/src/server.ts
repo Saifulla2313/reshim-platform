@@ -2,10 +2,12 @@
  * Точка входа в приложение
  */
 
+import { createServer } from 'http';
 import app from './app';
 import { appConfig } from './config/app';
 import { testConnection, closePool } from './config/database';
 import logger from './utils/logger';
+import { initializeSocket } from './socket/socket';
 
 /**
  * Запуск сервера
@@ -20,12 +22,20 @@ const startServer = async (): Promise<void> => {
       process.exit(1);
     }
 
+    // Создаём HTTP сервер
+    const httpServer = createServer(app);
+
+    // Инициализируем Socket.io
+    const io = initializeSocket(httpServer);
+    logger.info('Socket.io initialized');
+
     // Запуск сервера
-    const server = app.listen(appConfig.port, () => {
+    const server = httpServer.listen(appConfig.port, () => {
       logger.info(`🚀 Server is running on port ${appConfig.port}`);
       logger.info(`📝 Environment: ${appConfig.env}`);
       logger.info(`🔗 API Base URL: http://localhost:${appConfig.port}/api/${appConfig.apiVersion}`);
       logger.info(`💚 Health Check: http://localhost:${appConfig.port}/health`);
+      logger.info(`🔌 WebSocket: Enabled`);
     });
 
     // Graceful shutdown

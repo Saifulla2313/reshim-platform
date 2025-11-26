@@ -8,6 +8,12 @@ import logger from '../utils/logger';
 
 dotenv.config();
 
+// Определяем нужен ли SSL (только для внешних хостов типа Neon)
+const isExternalHost = process.env.PGHOST && 
+  (process.env.PGHOST.includes('neon.tech') || 
+   process.env.PGHOST.includes('supabase') ||
+   process.env.DB_SSL === 'true');
+
 // Конфигурация пула соединений
 const poolConfig: PoolConfig = {
   host: process.env.PGHOST || process.env.DB_HOST || 'localhost',
@@ -15,10 +21,10 @@ const poolConfig: PoolConfig = {
   database: process.env.PGDATABASE || process.env.DB_NAME || 'reshim_db',
   user: process.env.PGUSER || process.env.DB_USER || 'postgres',
   password: process.env.PGPASSWORD || process.env.DB_PASSWORD || '',
-  ssl: process.env.PGHOST ? { rejectUnauthorized: false } : (process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false),
-  min: 1, // Уменьшаем минимум соединений для Neon
-  max: 5, // Уменьшаем максимум соединений
-  idleTimeoutMillis: 10000, // Уменьшаем timeout до 10 сек
+  ssl: isExternalHost ? { rejectUnauthorized: false } : false,
+  min: 1,
+  max: 10,
+  idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 };
 
