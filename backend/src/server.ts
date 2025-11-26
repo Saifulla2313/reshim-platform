@@ -26,7 +26,7 @@ const startServer = async (): Promise<void> => {
     const httpServer = createServer(app);
 
     // Инициализируем Socket.io
-    const io = initializeSocket(httpServer);
+    initializeSocket(httpServer);
     logger.info('Socket.io initialized');
 
     // Запуск сервера

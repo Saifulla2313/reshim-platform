@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+import { get, post, ApiResponse } from './client';
 
 export interface Conversation {
   id: string;
@@ -35,35 +35,35 @@ export interface ConversationsResponse {
 }
 
 export const startConversation = async (taskId: string, taskerId: string): Promise<Conversation> => {
-  const response = await apiClient.post(`/tasks/${taskId}/conversations`, { taskerId });
-  return response.data.data;
+  const response = await post<ApiResponse<Conversation>>(`/tasks/${taskId}/conversations`, { taskerId });
+  return response.data;
 };
 
 export const getConversations = async (page: number = 1, limit: number = 20): Promise<ConversationsResponse> => {
-  const response = await apiClient.get(`/conversations?page=${page}&limit=${limit}`);
-  return response.data.data;
+  const response = await get<ApiResponse<ConversationsResponse>>(`/conversations?page=${page}&limit=${limit}`);
+  return response.data;
 };
 
 export const getConversation = async (conversationId: string): Promise<Conversation> => {
-  const response = await apiClient.get(`/conversations/${conversationId}`);
-  return response.data.data;
+  const response = await get<ApiResponse<Conversation>>(`/conversations/${conversationId}`);
+  return response.data;
 };
 
 export const getMessages = async (conversationId: string, page: number = 1, limit: number = 50): Promise<Message[]> => {
-  const response = await apiClient.get(`/conversations/${conversationId}/messages?page=${page}&limit=${limit}`);
-  return response.data.data;
+  const response = await get<ApiResponse<Message[]>>(`/conversations/${conversationId}/messages?page=${page}&limit=${limit}`);
+  return response.data;
 };
 
 export const sendMessage = async (conversationId: string, content: string): Promise<Message> => {
-  const response = await apiClient.post(`/conversations/${conversationId}/messages`, { content });
-  return response.data.data;
+  const response = await post<ApiResponse<Message>>(`/conversations/${conversationId}/messages`, { content });
+  return response.data;
 };
 
 export const markAsRead = async (conversationId: string): Promise<void> => {
-  await apiClient.post(`/conversations/${conversationId}/read`);
+  await post<ApiResponse<void>>(`/conversations/${conversationId}/read`);
 };
 
 export const getUnreadCount = async (): Promise<number> => {
-  const response = await apiClient.get('/conversations/unread');
-  return response.data.data.unreadCount;
+  const response = await get<ApiResponse<{ unreadCount: number }>>('/conversations/unread');
+  return response.data.unreadCount;
 };
