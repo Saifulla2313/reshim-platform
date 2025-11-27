@@ -27,12 +27,12 @@ export default function LoginPage() {
         avatar_url: response.data.user.avatar_url,
       };
 
-      console.log("Login - Saving token:", response.data.token.substring(0, 20) + "...");
+      console.log("Login - Response:", response.data);
+      console.log("Login - Saving token:", response.data.accessToken);
       console.log("Login - User data:", userData);
-      setAccessToken(response.data.token);
+      setAccessToken(response.data.accessToken);
       setUser(userData);
       setIsAuthenticated(true);
-      console.log("Login - Token saved to localStorage");
       
       // Проверяем, прошел ли пользователь онбординг
       if (response.data.user.hasCompletedOnboarding) {

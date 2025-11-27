@@ -32,7 +32,7 @@ export default function RegisterPage() {
         avatar_url: response.data.user.avatar_url,
       };
 
-      setAccessToken(response.data.token);
+      setAccessToken(response.data.accessToken);
       setUser(userData);
       setIsAuthenticated(true);
       router.push("/onboarding");
