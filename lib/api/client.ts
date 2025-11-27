@@ -21,7 +21,9 @@ export interface ApiError {
  */
 const getToken = (): string | null => {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("accessToken");
+  const token = localStorage.getItem("accessToken");
+  console.log("API Client - Getting token:", token ? `${token.substring(0, 20)}...` : "NO TOKEN");
+  return token;
 };
 
 /**
