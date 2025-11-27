@@ -98,6 +98,12 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customSiteTitle: 'Reshim API Documentation',
 }));
 
+// Swagger JSON endpoint
+app.get('/api/docs.json', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
+
 // Базовый маршрут
 app.get(`/api/${appConfig.apiVersion}`, (_req: Request, res: Response) => {
   res.status(200).json({

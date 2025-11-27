@@ -16,9 +16,71 @@ import { createOfferValidator, rejectOfferValidator } from '../../validators/off
 const router = Router();
 
 /**
- * POST /api/v1/tasks/:taskId/offers
- * Создать отклик на задачу
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /tasks/{taskId}/offers:
+ *   post:
+ *     summary: Создать отклик на задачу
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: taskId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID задачи
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - message
+ *               - proposed_price
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 minLength: 20
+ *                 example: Готов выполнить задачу качественно и в срок
+ *               proposed_price:
+ *                 type: number
+ *                 minimum: 1
+ *                 example: 15000
+ *     responses:
+ *       201:
+ *         description: Отклик создан
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     task_id:
+ *                       type: string
+ *                     tasker_id:
+ *                       type: string
+ *                     message:
+ *                       type: string
+ *                     proposed_price:
+ *                       type: number
+ *                     status:
+ *                       type: string
+ *                       enum: [pending, accepted, rejected]
+ *       400:
+ *         description: Ошибка валидации
+ *       401:
+ *         description: Не авторизован
+ *       409:
+ *         description: Отклик уже существует
  */
 router.post(
   '/tasks/:taskId/offers',
@@ -30,9 +92,58 @@ router.post(
 );
 
 /**
- * GET /api/v1/tasks/:taskId/offers
- * Получить отклики на задачу (только для автора задачи)
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /tasks/{taskId}/offers:
+ *   get:
+ *     summary: Получить отклики на задачу
+ *     description: Доступно только автору задачи
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: taskId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Список откликов
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       tasker_id:
+ *                         type: string
+ *                       tasker_name:
+ *                         type: string
+ *                       tasker_rating:
+ *                         type: number
+ *                       message:
+ *                         type: string
+ *                       proposed_price:
+ *                         type: number
+ *                       status:
+ *                         type: string
+ *                       created_at:
+ *                         type: string
+ *       401:
+ *         description: Не авторизован
+ *       403:
+ *         description: Доступ запрещен
+ *       404:
+ *         description: Задача не найдена
  */
 router.get(
   '/tasks/:taskId/offers',
@@ -42,16 +153,102 @@ router.get(
 );
 
 /**
- * GET /api/v1/offers/my
- * Получить мои отклики
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /offers/my:
+ *   get:
+ *     summary: Получить мои отклики
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, accepted, rejected]
+ *         description: Фильтр по статусу
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: Список моих откликов
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       task_id:
+ *                         type: string
+ *                       task_title:
+ *                         type: string
+ *                       message:
+ *                         type: string
+ *                       proposed_price:
+ *                         type: number
+ *                       status:
+ *                         type: string
+ *                       created_at:
+ *                         type: string
+ *       401:
+ *         description: Не авторизован
  */
 router.get('/offers/my', authenticate, getMyOffersController);
 
 /**
- * POST /api/v1/offers/:offerId/accept
- * Принять отклик
- * Protected endpoint - требуется аутентификация (только автор задачи)
+ * @swagger
+ * /offers/{offerId}/accept:
+ *   post:
+ *     summary: Принять отклик
+ *     description: Доступно только автору задачи
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: offerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Отклик принят
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *       400:
+ *         description: Отклик уже обработан
+ *       401:
+ *         description: Не авторизован
+ *       403:
+ *         description: Доступ запрещен
+ *       404:
+ *         description: Отклик не найден
  */
 router.post(
   '/offers/:offerId/accept',
@@ -61,9 +258,50 @@ router.post(
 );
 
 /**
- * POST /api/v1/offers/:offerId/reject
- * Отклонить отклик
- * Protected endpoint - требуется аутентификация (только автор задачи)
+ * @swagger
+ * /offers/{offerId}/reject:
+ *   post:
+ *     summary: Отклонить отклик
+ *     description: Доступно только автору задачи
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: offerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               rejection_reason:
+ *                 type: string
+ *                 example: Выбран другой исполнитель
+ *     responses:
+ *       200:
+ *         description: Отклик отклонен
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Отклик уже обработан
+ *       401:
+ *         description: Не авторизован
+ *       403:
+ *         description: Доступ запрещен
+ *       404:
+ *         description: Отклик не найден
  */
 router.post(
   '/offers/:offerId/reject',

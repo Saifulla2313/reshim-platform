@@ -7,7 +7,41 @@ import { listCategoriesController } from '../controllers/categories/list-categor
 
 const router = Router();
 
-// GET /api/v1/categories - Получить все категории
+/**
+ * @swagger
+ * /categories:
+ *   get:
+ *     summary: Получить список всех категорий
+ *     tags: [Categories]
+ *     responses:
+ *       200:
+ *         description: Список категорий
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         format: uuid
+ *                       name:
+ *                         type: string
+ *                         example: Ремонт и строительство
+ *                       icon:
+ *                         type: string
+ *                         example: hammer
+ *                       slug:
+ *                         type: string
+ *                         example: remont
+ */
 router.get('/', listCategoriesController);
 
 export default router;

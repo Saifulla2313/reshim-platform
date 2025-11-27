@@ -185,6 +185,14 @@ const swaggerDefinition = {
       name: 'Users',
       description: 'Управление пользователями',
     },
+    {
+      name: 'Notifications',
+      description: 'Уведомления пользователя',
+    },
+    {
+      name: 'Chat',
+      description: 'Чат и переписки',
+    },
   ],
 };
 
