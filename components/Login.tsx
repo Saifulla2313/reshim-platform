@@ -12,8 +12,8 @@ interface LoginProps {
 }
 
 export function Login({ onLogin, onGoToRegister }: LoginProps) {
-  const [email, setEmail] = useState("mgmdvgg@mail.ru");
-  const [password, setPassword] = useState("gamzatgamzat");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});

@@ -5,19 +5,25 @@ import { useApp } from "@/context/AppContext";
 
 export default function TaskListPage() {
   const router = useRouter();
-  const { selectedCategory, setSelectedTaskId } = useApp();
+  const { selectedCategory, setSelectedTaskId, searchQuery, setSearchQuery } = useApp();
 
   const handleTaskClick = (taskId: string) => {
     setSelectedTaskId(taskId);
     router.push(`/task-detail/${taskId}`);
   };
 
+  const handleBack = () => {
+    setSearchQuery("");
+    router.push("/home");
+  };
+
   return (
     <TaskList
       categoryId={selectedCategory?.id}
-      categoryName={selectedCategory?.name}
-      onBack={() => router.push("/home")}
+      categoryName={searchQuery ? `Поиск: ${searchQuery}` : selectedCategory?.name}
+      onBack={handleBack}
       onTaskClick={handleTaskClick}
+      initialSearch={searchQuery}
     />
   );
 }

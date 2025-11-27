@@ -7,7 +7,7 @@ import { tasksApi, Task, categoriesApi, Category } from "@/lib/api";
 
 export default function Home() {
   const router = useRouter();
-  const { setSelectedCategory } = useApp();
+  const { setSelectedCategory, setSearchQuery } = useApp();
   const [recentTasks, setRecentTasks] = useState<Task[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,11 +39,18 @@ export default function Home() {
 
   const handleCategoryClick = (categoryId: string, categoryName: string) => {
     setSelectedCategory({ id: categoryId, name: categoryName });
+    setSearchQuery("");
     router.push("/task-list");
   };
 
   const handleTaskClick = (taskId: string) => {
     router.push(`/task-detail/${taskId}`);
+  };
+
+  const handleSearch = (query: string) => {
+    setSelectedCategory(null);
+    setSearchQuery(query);
+    router.push("/task-list");
   };
 
   return (
@@ -53,6 +60,7 @@ export default function Home() {
       onViewOffers={() => router.push("/my-offers")}
       onViewProfile={() => router.push("/my-profile")}
       onTaskClick={handleTaskClick}
+      onSearch={handleSearch}
       recentTasks={recentTasks}
       categories={categories}
       isLoadingTasks={isLoading}

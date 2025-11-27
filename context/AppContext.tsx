@@ -21,6 +21,8 @@ interface AppContextType {
   setSelectedCategory: (c: Category) => void;
   selectedTaskId: string | null;
   setSelectedTaskId: (id: string | null) => void;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
   currentUserId: string;
   user: User | null;
   setUser: (user: User | null) => void;
@@ -36,6 +38,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedRole, setSelectedRole] = useState<UserRole>(null);
   const [selectedCategory, setSelectedCategory] = useState<Category>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -77,6 +80,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         setSelectedCategory,
         selectedTaskId,
         setSelectedTaskId,
+        searchQuery,
+        setSearchQuery,
         currentUserId,
         user,
         setUser,

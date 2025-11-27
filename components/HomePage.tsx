@@ -24,12 +24,12 @@ interface Task {
   id: string;
   title: string;
   description: string;
-  budgetMin: number;
-  budgetMax: number;
+  budget_min: number;
+  budget_max: number;
   location?: string;
-  createdAt: string;
-  posterName?: string;
-  categoryName?: string;
+  created_at: string;
+  poster_name?: string;
+  category_name?: string;
 }
 
 interface Category {
@@ -58,6 +58,7 @@ interface HomePageProps {
   onViewOffers?: () => void;
   onViewProfile?: () => void;
   onTaskClick?: (taskId: string) => void;
+  onSearch?: (query: string) => void;
   recentTasks?: Task[];
   categories?: Category[];
   isLoadingTasks?: boolean;
@@ -69,6 +70,7 @@ export function HomePage({
   onViewOffers, 
   onViewProfile,
   onTaskClick,
+  onSearch,
   recentTasks = [],
   categories = [],
   isLoadingTasks = false
@@ -78,6 +80,13 @@ export function HomePage({
   const filteredCategories = categories.filter(category =>
     category.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim() && onSearch) {
+      onSearch(searchQuery.trim());
+    }
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -112,16 +121,25 @@ export function HomePage({
           </div>
           
           {/* Search Bar */}
-          <div className="relative">
+          <form onSubmit={handleSearch} className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
             <Input
               type="text"
               placeholder="Поиск задачи или категории..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12"
+              className="pl-10 pr-20 h-12"
             />
-          </div>
+            {searchQuery.trim() && (
+              <Button
+                type="submit"
+                size="sm"
+                className="absolute right-1 top-1/2 transform -translate-y-1/2 h-10"
+              >
+                Найти
+              </Button>
+            )}
+          </form>
         </div>
       </header>
 
@@ -150,9 +168,9 @@ export function HomePage({
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="text-base font-semibold text-gray-900">{task.title}</h3>
                       <span className="text-lg font-bold text-blue-600">
-                        {task.budgetMin === task.budgetMax 
-                          ? `${task.budgetMin} ₽` 
-                          : `${task.budgetMin}-${task.budgetMax} ₽`}
+                        {task.budget_min === task.budget_max 
+                          ? `${task.budget_min?.toLocaleString()} ₽` 
+                          : `${task.budget_min?.toLocaleString()}-${task.budget_max?.toLocaleString()} ₽`}
                       </span>
                     </div>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
@@ -165,11 +183,11 @@ export function HomePage({
                       )}
                       <div className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        <span>{formatDate(task.createdAt)}</span>
+                        <span>{formatDate(task.created_at)}</span>
                       </div>
-                      {task.categoryName && (
+                      {task.category_name && (
                         <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">
-                          {task.categoryName}
+                          {task.category_name}
                         </span>
                       )}
                     </div>

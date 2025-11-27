@@ -79,6 +79,9 @@ export interface TaskFilters {
   status?: "open" | "in_progress" | "completed" | "cancelled";
   poster_id?: string;
   search?: string;
+  location?: string;
+  sort_by?: "date" | "price" | "offers";
+  sort_order?: "asc" | "desc";
   page?: number;
   limit?: number;
 }
