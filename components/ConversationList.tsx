@@ -48,7 +48,7 @@ export function ConversationList({ onBack, onConversationClick }: ConversationLi
       setConversations(data.conversations);
       setTotal(data.total);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Ошибка загрузки разговоров");
+      setError(err.response?.data?.message || "Ошибка загрузки переписок");
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ export function ConversationList({ onBack, onConversationClick }: ConversationLi
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Загрузка чатов...</p>
+          <p className="mt-4 text-muted-foreground">Загрузка переписок...</p>
         </div>
       </div>
     );
@@ -120,19 +120,19 @@ export function ConversationList({ onBack, onConversationClick }: ConversationLi
           </Button>
         )}
         <div className="flex-1">
-          <h1 className="text-2xl font-bold">Мои чаты</h1>
+          <h1 className="text-2xl font-bold">Мои переписки</h1>
           <p className="text-sm text-muted-foreground">
-            {total} {total === 1 ? "разговор" : total < 5 ? "разговора" : "разговоров"}
+            {total} {total === 1 ? "переписка" : total < 5 ? "переписки" : "переписок"}
           </p>
         </div>
       </div>
 
-      {/* Список разговоров */}
+      {/* Список переписок */}
       <ScrollArea className="flex-1">
         {conversations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <MessageCircle className="h-16 w-16 text-muted-foreground mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Нет активных чатов</h2>
+            <h2 className="text-xl font-semibold mb-2">Нет переписок</h2>
             <p className="text-muted-foreground max-w-md">
               Откликнитесь на задачу, чтобы начать общение с заказчиком или исполнителем
             </p>

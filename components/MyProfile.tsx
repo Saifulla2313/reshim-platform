@@ -336,7 +336,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               {onChatsClick && (
                 <Button onClick={onChatsClick} variant="outline">
                   <MessageCircle className="h-4 w-4 mr-2" />
-                  Чаты
+                  Переписки
                 </Button>
               )}
               <Button onClick={onEditProfile} className="bg-blue-600 hover:bg-blue-700">
