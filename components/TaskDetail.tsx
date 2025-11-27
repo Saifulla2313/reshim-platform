@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -7,6 +8,7 @@ import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
 import { tasksApi, offersApi } from "@/lib/api";
+import * as chatApi from "@/lib/api/chat";
 import {
   Dialog,
   DialogContent,
@@ -119,6 +121,7 @@ interface TaskDetailProps {
 }
 
 export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
+  const router = useRouter();
   const [task, setTask] = useState<TaskDetailData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +129,7 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
   const [offerPrice, setOfferPrice] = useState("");
   const [offerDescription, setOfferDescription] = useState("");
   const [offerTime, setOfferTime] = useState("");
+  const [startingChat, setStartingChat] = useState<string | null>(null);
 
   useEffect(() => {
     const loadTaskData = async () => {
@@ -241,7 +245,19 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
   const handleSubmitOffer = () => {
     console.log("Submitting offer:", { price: offerPrice, description: offerDescription, time: offerTime });
     setIsOfferDialogOpen(false);
-    // Здесь будет логика отправки отклика
+  };
+
+  const handleStartChat = async (taskerId: string) => {
+    try {
+      setStartingChat(taskerId);
+      await chatApi.startConversation(taskId, taskerId);
+      router.push("/messages");
+    } catch (error) {
+      console.error("Ошибка при начале чата:", error);
+      alert("Не удалось начать чат");
+    } finally {
+      setStartingChat(null);
+    }
   };
 
   const openMapLink = () => {
@@ -417,9 +433,14 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-gray-500">{formatOfferDate(offer.createdAt)}</span>
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => handleStartChat(offer.taskerId)}
+                          disabled={startingChat === offer.taskerId}
+                        >
                           <MessageCircle className="h-4 w-4 mr-1" />
-                          Написать
+                          {startingChat === offer.taskerId ? "..." : "Написать"}
                         </Button>
                         <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
                           <CheckCircle className="h-4 w-4 mr-1" />

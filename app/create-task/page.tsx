@@ -14,18 +14,25 @@ export default function CreateTaskPage() {
     try {
       setIsSubmitting(true);
 
-      // Проверяем бюджет - должен быть валидным числом
+      const budgetType = taskData.budgetType || 'negotiable';
       const budgetValue = taskData.budgetAmount;
-      const budget = (budgetValue && !isNaN(budgetValue)) ? budgetValue : 0;
+      const budget = (budgetValue && !isNaN(budgetValue)) ? budgetValue : null;
       
-      const requestData = {
+      const requestData: any = {
         category_id: taskData.category,
         title: taskData.title,
         description: taskData.description,
-        budget_min: budget,
-        budget_max: budget,
+        budget_type: budgetType,
         location: taskData.location || undefined,
+        deadline: taskData.deadline ? taskData.deadline.toISOString() : undefined,
       };
+
+      if (budgetType === 'fixed' && budget !== null) {
+        requestData.budget_min = budget;
+        requestData.budget_max = budget;
+      } else if (budgetType === 'hourly' && budget !== null) {
+        requestData.hourly_rate = budget;
+      }
       
       console.log("Отправляю данные:", requestData);
 

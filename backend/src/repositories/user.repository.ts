@@ -150,4 +150,17 @@ export class UserRepository {
     
     await pool.query(query, [passwordHash, userId]);
   }
+
+  /**
+   * Обновить URL аватара
+   */
+  static async updateAvatarUrl(userId: string, avatarUrl: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET avatar_url = $1, updated_at = NOW()
+      WHERE id = $2
+    `;
+    
+    await pool.query(query, [avatarUrl, userId]);
+  }
 }

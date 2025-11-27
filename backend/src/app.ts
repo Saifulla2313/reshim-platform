@@ -9,6 +9,7 @@ import morgan from 'morgan';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
 import { appConfig } from './config/app';
 import { swaggerSpec } from './config/swagger';
 import logger from './utils/logger';
@@ -78,6 +79,13 @@ app.get('/health', (_req: Request, res: Response) => {
     environment: appConfig.env,
   });
 });
+
+// ============================================
+// STATIC FILES
+// ============================================
+
+// Раздача загруженных файлов (аватары)
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // ============================================
 // API ROUTES
