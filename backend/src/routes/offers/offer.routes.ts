@@ -6,6 +6,7 @@ import { Router } from 'express';
 import { createOfferController } from '../../controllers/offers/create-offer.controller';
 import { getTaskOffersController } from '../../controllers/offers/get-task-offers.controller';
 import { getMyOffersController } from '../../controllers/offers/get-my-offers.controller';
+import { getOffersForMyTasksController } from '../../controllers/offers/get-offers-for-my-tasks.controller';
 import { acceptOfferController } from '../../controllers/offers/accept-offer.controller';
 import { rejectOfferController } from '../../controllers/offers/reject-offer.controller';
 import { authenticate } from '../../middlewares/auth/authenticate.middleware';
@@ -210,6 +211,97 @@ router.get(
  *         description: Не авторизован
  */
 router.get('/offers/my', authenticate, getMyOffersController);
+
+/**
+ * @swagger
+ * /offers/for-my-tasks:
+ *   get:
+ *     summary: Получить отклики на мои задачи (для заказчика)
+ *     tags: [Offers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, accepted, rejected]
+ *         description: Фильтр по статусу
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *     responses:
+ *       200:
+ *         description: Список откликов на задачи пользователя
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     offers:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                           task_id:
+ *                             type: string
+ *                           task_title:
+ *                             type: string
+ *                           task_category:
+ *                             type: string
+ *                           task_location:
+ *                             type: string
+ *                           tasker_id:
+ *                             type: string
+ *                           tasker_name:
+ *                             type: string
+ *                           tasker_avatar:
+ *                             type: string
+ *                           tasker_rating:
+ *                             type: number
+ *                           tasker_reviews_count:
+ *                             type: integer
+ *                           tasker_completed_tasks:
+ *                             type: integer
+ *                           proposed_price:
+ *                             type: number
+ *                           message:
+ *                             type: string
+ *                           estimated_time:
+ *                             type: string
+ *                           status:
+ *                             type: string
+ *                           created_at:
+ *                             type: string
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                         limit:
+ *                           type: integer
+ *                         total:
+ *                           type: integer
+ *                         totalPages:
+ *                           type: integer
+ *       401:
+ *         description: Не авторизован
+ */
+router.get('/offers/for-my-tasks', authenticate, getOffersForMyTasksController);
 
 /**
  * @swagger

@@ -67,39 +67,55 @@ The platform uses a JWT-based dual-token strategy with security best practices:
 - **Database**: PostgreSQL (local or cloud-hosted)
 
 ## API Documentation
-Swagger documentation is available at `/api-docs` on the backend (port 8000). All endpoints are documented with request/response schemas.
+Swagger documentation is available at `/api/docs` on the backend (port 8000). JSON schema available at `/api/docs.json`. All 32 endpoints are documented with request/response schemas.
 
 ### Key API Endpoints
-**Authentication** (`/auth`):
+**Authentication** (`/auth`) - 8 endpoints:
 - `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`
 - `GET /me` - Current user profile
 - `POST /forgot-password`, `POST /reset-password`
 - `POST /complete-onboarding`
 
-**Users** (`/users`):
+**Users** (`/users`) - 3 endpoints:
 - `GET /:userId` - User profile by ID
 - `PUT /profile` - Update own profile
 - `POST /avatar` - Upload avatar
 
-**Tasks** (`/tasks`):
+**Tasks** (`/tasks`) - 7 endpoints:
 - CRUD operations with filters, pagination
 - `GET /my-tasks` - User's own tasks
+- `POST /:id/complete`, `POST /:id/cancel`
 
-**Offers** (`/offers`):
-- Create, accept/reject offers
-- `GET /my-offers` - User's own offers
+**Offers** (`/offers`) - 6 endpoints:
+- `POST /tasks/:taskId/offers` - Create offer
+- `GET /tasks/:taskId/offers` - Get task offers (for poster)
+- `GET /offers/my` - User's own offers (for tasker)
+- `GET /offers/for-my-tasks` - Offers on user's tasks (for poster)
+- `POST /offers/:id/accept`, `POST /offers/:id/reject`
 
-**Reviews** (`/reviews`):
+**Reviews** (`/reviews`) - 2 endpoints:
 - `POST /` - Create review
 - `GET /user/:userId` - User's reviews with stats
 
-**Notifications** (`/notifications`):
+**Notifications** (`/notifications`) - 3 endpoints:
 - `GET /` - List notifications
 - `PATCH /:id/read`, `PATCH /read-all`
 
+**Chat** (`/chat`) - 6 endpoints:
+- `GET /conversations` - List conversations
+- `GET /conversations/unread` - Unread count
+- `GET /conversations/:id`, `GET /conversations/:id/messages`
+- `POST /conversations/:id/read`
+- `POST /tasks/:taskId/conversations` - Start conversation
+
+**Categories** (`/categories`) - 1 endpoint:
+- `GET /` - List all categories
+
 ## Recent Changes (Nov 2025)
-- Unified API types to snake_case matching backend responses (Task, Offer interfaces)
-- Connected EditProfile, MyProfile, UserProfile, ReviewForm to real backend APIs
-- Added comprehensive error handling in ReviewForm (409 duplicate, 400 validation, 401 auth, 404 not found)
-- Complete Swagger documentation for Users, Reviews, Notifications endpoints
+- **All frontend components now use snake_case matching backend responses**
+- Connected TaskList, TaskDetail, MyOffers to real backend APIs with proper field mapping
+- Added new API endpoint `/offers/for-my-tasks` for poster offers view
+- TaskDetail now loads full tasker profiles (reviews_count, completed_tasks) for offers
+- Removed all mock data from components - full API integration complete
+- Complete Swagger documentation for all 32 endpoints
 - Note: SMTP not configured - password reset emails require setup

@@ -9,9 +9,11 @@ import {
   MessageCircle, 
   DollarSign,
   SlidersHorizontal,
-  Clock
+  Clock,
+  Loader2
 } from "lucide-react";
-import { tasksApi, Task as APITask } from "@/lib/api";
+import { tasksApi } from "@/lib/api";
+import type { Task as APITask } from "@/lib/api/types";
 import {
   Select,
   SelectContent,
@@ -29,22 +31,6 @@ import {
 } from "./ui/sheet";
 import { Slider } from "./ui/slider";
 
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  priceType: "fixed" | "hourly";
-  deadline: string;
-  location: string;
-  offersCount: number;
-  status: "open" | "in_progress" | "completed";
-  postedDate: string;
-  category: string;
-}
-
-// Моки удалены - данные загружаются через API
-
 interface TaskListProps {
   categoryId?: string;
   categoryName?: string;
@@ -53,11 +39,11 @@ interface TaskListProps {
 }
 
 export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: TaskListProps) {
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<APITask[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [sortBy, setSortBy] = useState<string>("date");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [priceRange, setPriceRange] = useState<number[]>([0, 10000]);
+  const [priceRange, setPriceRange] = useState<number[]>([0, 100000]);
   const [currentPage, setCurrentPage] = useState(1);
   const tasksPerPage = 10;
 
@@ -67,25 +53,12 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
         setIsLoading(true);
         const response = await tasksApi.getTasks({
           category_id: categoryId,
-          status: "open",
+          status: statusFilter !== "all" ? statusFilter as any : undefined,
+          page: 1,
           limit: 100,
         });
         
-        const mappedTasks: Task[] = response.data.tasks.map(task => ({
-          id: task.id,
-          title: task.title,
-          description: task.description,
-          price: task.budget,
-          priceType: "fixed",
-          deadline: task.created_at,
-          location: task.location || "",
-          offersCount: 0,
-          status: task.status as any,
-          postedDate: task.created_at,
-          category: task.category_id,
-        }));
-        
-        setTasks(mappedTasks);
+        setTasks(response.data.tasks || []);
       } catch (error) {
         console.error("Ошибка загрузки задач:", error);
       } finally {
@@ -94,39 +67,36 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
     };
 
     loadTasks();
-  }, [categoryId]);
+  }, [categoryId, statusFilter]);
 
-  // Фильтрация задач
   const filteredTasks = tasks.filter(task => {
-    if (categoryId && task.category !== categoryId) return false;
-    if (statusFilter !== "all" && task.status !== statusFilter) return false;
-    if (task.price < priceRange[0] || task.price > priceRange[1]) return false;
+    if (categoryId && task.category_id !== categoryId) return false;
+    const price = task.budget_min || 0;
+    if (price < priceRange[0] || price > priceRange[1]) return false;
     return true;
   });
 
-  // Сортировка
   const sortedTasks = [...filteredTasks].sort((a, b) => {
     if (sortBy === "date") {
-      return new Date(b.postedDate).getTime() - new Date(a.postedDate).getTime();
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     }
     if (sortBy === "price_asc") {
-      return a.price - b.price;
+      return (a.budget_min || 0) - (b.budget_min || 0);
     }
     if (sortBy === "price_desc") {
-      return b.price - a.price;
+      return (b.budget_min || 0) - (a.budget_min || 0);
     }
     if (sortBy === "offers") {
-      return b.offersCount - a.offersCount;
+      return (b.offers_count || 0) - (a.offers_count || 0);
     }
     return 0;
   });
 
-  // Пагинация
   const totalPages = Math.ceil(sortedTasks.length / tasksPerPage);
   const startIndex = (currentPage - 1) * tasksPerPage;
   const displayedTasks = sortedTasks.slice(startIndex, startIndex + tasksPerPage);
 
-  const getStatusBadge = (status: Task["status"]) => {
+  const getStatusBadge = (status: APITask["status"]) => {
     switch (status) {
       case "open":
         return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Открыта</Badge>;
@@ -134,7 +104,16 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
         return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">В работе</Badge>;
       case "completed":
         return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Выполнена</Badge>;
+      case "cancelled":
+        return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Отменена</Badge>;
     }
+  };
+
+  const formatPrice = (task: APITask) => {
+    if (task.budget_min && task.budget_max && task.budget_min !== task.budget_max) {
+      return `₽${task.budget_min.toLocaleString()} - ₽${task.budget_max.toLocaleString()}`;
+    }
+    return `₽${(task.budget_min || task.budget_max || 0).toLocaleString()}`;
   };
 
   const formatDate = (dateString: string) => {
@@ -150,9 +129,16 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
     return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3 mb-3">
@@ -165,7 +151,6 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
             </div>
           </div>
 
-          {/* Filters */}
           <div className="flex items-center gap-2">
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-[180px] h-10">
@@ -207,12 +192,12 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
                 </SheetHeader>
                 <div className="py-6 space-y-6">
                   <div className="space-y-3">
-                    <label className="text-sm">Диапазон цен: ₽{priceRange[0]} - ₽{priceRange[1]}</label>
+                    <label className="text-sm">Диапазон цен: ₽{priceRange[0].toLocaleString()} - ₽{priceRange[1].toLocaleString()}</label>
                     <Slider
                       value={priceRange}
                       onValueChange={setPriceRange}
-                      max={10000}
-                      step={100}
+                      max={100000}
+                      step={1000}
                       className="w-full"
                     />
                   </div>
@@ -223,7 +208,6 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
         </div>
       </header>
 
-      {/* Task List */}
       <main className="max-w-7xl mx-auto px-4 py-6">
         <div className="space-y-4">
           {displayedTasks.map((task) => (
@@ -233,44 +217,47 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
               onClick={() => onTaskClick(task.id)}
             >
               <div className="space-y-3">
-                {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <h3 className="text-lg mb-1">{task.title}</h3>
-                    {getStatusBadge(task.status)}
+                    <div className="flex items-center gap-2">
+                      {task.category_name && (
+                        <Badge variant="outline" className="text-xs">{task.category_name}</Badge>
+                      )}
+                      {getStatusBadge(task.status)}
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="flex items-center gap-1 text-blue-600">
                       <DollarSign className="h-4 w-4" />
-                      <span className="text-xl">₽{task.price.toLocaleString()}</span>
+                      <span className="text-xl">{formatPrice(task)}</span>
                     </div>
-                    <span className="text-xs text-gray-500">
-                      {task.priceType === "fixed" ? "за задание" : "в час"}
-                    </span>
                   </div>
                 </div>
 
-                {/* Description */}
                 <p className="text-gray-600 text-sm line-clamp-2">{task.description}</p>
 
-                {/* Meta info */}
                 <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-                  <div className="flex items-center gap-1">
-                    <MapPin className="h-4 w-4" />
-                    <span>{task.location}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-4 w-4" />
-                    <span>{formatDate(task.deadline)}</span>
-                  </div>
+                  {task.location && (
+                    <div className="flex items-center gap-1">
+                      <MapPin className="h-4 w-4" />
+                      <span>{task.location}</span>
+                    </div>
+                  )}
+                  {task.deadline && (
+                    <div className="flex items-center gap-1">
+                      <Clock className="h-4 w-4" />
+                      <span>{formatDate(task.deadline)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1">
                     <MessageCircle className="h-4 w-4" />
-                    <span>{task.offersCount} откликов</span>
+                    <span>{task.offers_count || 0} откликов</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs">
                     <Calendar className="h-3 w-3" />
                     <span>
-                      {new Date(task.postedDate).toLocaleDateString("ru-RU", {
+                      {new Date(task.created_at).toLocaleDateString("ru-RU", {
                         day: "numeric",
                         month: "short"
                       })}
@@ -288,7 +275,6 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: Task
           )}
         </div>
 
-        {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-2 mt-8">
             <Button

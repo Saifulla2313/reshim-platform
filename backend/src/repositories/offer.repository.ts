@@ -119,11 +119,11 @@ export class OfferRepository {
         t.id as task_id,
         t.title as task_title,
         t.status as task_status,
-        t.author_id as task_author_id,
+        t.poster_id as task_author_id,
         u.name as task_author_name
       FROM offers o
       JOIN tasks t ON o.task_id = t.id
-      JOIN users u ON t.author_id = u.id
+      JOIN users u ON t.poster_id = u.id
       WHERE ${whereClause}
       ORDER BY o.created_at DESC
       LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
@@ -297,5 +297,86 @@ export class OfferRepository {
     `;
 
     await client.query(query, [taskId, exceptOfferId, reason]);
+  }
+
+  /**
+   * Получить отклики на задачи пользователя (для заказчика)
+   */
+  static async findOffersForPosterTasks(
+    posterId: string,
+    filters?: {
+      status?: string;
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<{ offers: any[]; total: number }> {
+    const page = filters?.page || 1;
+    const limit = filters?.limit || 20;
+    const offset = (page - 1) * limit;
+
+    let whereConditions = ['t.poster_id = $1'];
+    let queryParams: any[] = [posterId];
+    let paramIndex = 2;
+
+    if (filters?.status) {
+      whereConditions.push(`o.status = $${paramIndex}`);
+      queryParams.push(filters.status);
+      paramIndex++;
+    }
+
+    const whereClause = whereConditions.join(' AND ');
+
+    const query = `
+      SELECT 
+        o.id,
+        o.task_id,
+        o.tasker_id,
+        o.price as proposed_price,
+        o.description as message,
+        o.estimated_time,
+        o.status,
+        o.created_at,
+        o.accepted_at,
+        o.rejected_at,
+        o.rejection_reason,
+        t.title as task_title,
+        t.status as task_status,
+        t.budget_type,
+        t.budget_min,
+        t.budget_max,
+        c.name as task_category,
+        t.location as task_location,
+        t.deadline as task_deadline,
+        u.id as tasker_id,
+        u.name as tasker_name,
+        u.avatar_url as tasker_avatar,
+        u.rating as tasker_rating,
+        u.reviews_count as tasker_reviews_count,
+        u.completed_tasks as tasker_completed_tasks
+      FROM offers o
+      JOIN tasks t ON o.task_id = t.id
+      JOIN users u ON o.tasker_id = u.id
+      LEFT JOIN categories c ON t.category_id = c.id
+      WHERE ${whereClause}
+      ORDER BY o.created_at DESC
+      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+    `;
+
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM offers o
+      JOIN tasks t ON o.task_id = t.id
+      WHERE ${whereClause}
+    `;
+
+    const [offersResult, countResult] = await Promise.all([
+      pool.query(query, [...queryParams, limit, offset]),
+      pool.query(countQuery, queryParams),
+    ]);
+
+    return {
+      offers: offersResult.rows,
+      total: parseInt(countResult.rows[0].total),
+    };
   }
 }
