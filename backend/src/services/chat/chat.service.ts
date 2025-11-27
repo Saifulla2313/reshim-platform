@@ -3,6 +3,7 @@ import { TaskRepository } from '../../repositories/task.repository';
 import { OfferRepository } from '../../repositories/offer.repository';
 import { ConversationWithDetails, MessageWithSender } from '../../types/chat/chat.types';
 import { AppError } from '../../utils/errors';
+import { emitNewMessage, emitMessageRead } from '../../socket/socket';
 
 export class ChatService {
   async startConversation(taskId: string, taskerId: string, userId: string): Promise<ConversationWithDetails> {
@@ -56,7 +57,7 @@ export class ChatService {
   }> {
     const offset = (page - 1) * limit;
     const conversations = await conversationRepository.findUserConversations(userId, limit, offset);
-    const total = await conversationRepository.getTotalUnreadCount(userId);
+    const total = await conversationRepository.getTotalConversationsCount(userId);
     
     return { conversations, total };
   }
@@ -92,7 +93,12 @@ export class ChatService {
     await messageRepository.create(conversationId, senderId, trimmedContent);
     
     const messages = await messageRepository.findByConversation(conversationId, 1, 0);
-    return messages[messages.length - 1];
+    const newMessage = messages[messages.length - 1];
+    
+    const recipientId = conversation.poster_id === senderId ? conversation.tasker_id : conversation.poster_id;
+    emitNewMessage(conversationId, newMessage, recipientId);
+    
+    return newMessage;
   }
 
   async getMessages(conversationId: string, userId: string, page: number = 1, limit: number = 50): Promise<MessageWithSender[]> {
@@ -112,6 +118,7 @@ export class ChatService {
     }
 
     await messageRepository.markAsRead(conversationId, userId);
+    emitMessageRead(conversationId, userId);
   }
 
   async getUnreadCount(userId: string): Promise<number> {

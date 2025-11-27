@@ -108,6 +108,16 @@ export class ConversationRepository {
     );
     return result.rows[0]?.count || 0;
   }
+
+  async getTotalConversationsCount(userId: string): Promise<number> {
+    const result = await pool.query(
+      `SELECT COUNT(*)::int as count 
+       FROM conversations 
+       WHERE poster_id = $1 OR tasker_id = $1`,
+      [userId]
+    );
+    return result.rows[0]?.count || 0;
+  }
 }
 
 export class MessageRepository {
