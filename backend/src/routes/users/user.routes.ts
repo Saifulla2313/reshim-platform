@@ -15,16 +15,102 @@ import { uploadAvatar } from '../../middlewares/upload/upload.middleware';
 const router = Router();
 
 /**
- * GET /api/v1/users/:userId
- * Получить профиль пользователя по ID
- * Public endpoint
+ * @swagger
+ * /users/{userId}:
+ *   get:
+ *     summary: Получить профиль пользователя
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID пользователя
+ *     responses:
+ *       200:
+ *         description: Профиль пользователя
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     full_name:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     bio:
+ *                       type: string
+ *                     phone:
+ *                       type: string
+ *                     location:
+ *                       type: string
+ *                     role:
+ *                       type: string
+ *                       enum: [poster, tasker, both]
+ *                     rating:
+ *                       type: number
+ *                     reviews_count:
+ *                       type: number
+ *                     completed_tasks:
+ *                       type: number
+ *                     avatar_url:
+ *                       type: string
+ *                     created_at:
+ *                       type: string
+ *       404:
+ *         description: Пользователь не найден
  */
 router.get('/:userId', validateUUID('userId'), getUserProfileController);
 
 /**
- * PUT /api/v1/users/profile
- * Обновить свой профиль
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /users/profile:
+ *   put:
+ *     summary: Обновить свой профиль
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               full_name:
+ *                 type: string
+ *                 minLength: 2
+ *                 example: Иван Иванов
+ *               bio:
+ *                 type: string
+ *                 maxLength: 500
+ *                 example: Профессиональный мастер по ремонту
+ *               phone:
+ *                 type: string
+ *                 example: +7 999 123-45-67
+ *               location:
+ *                 type: string
+ *                 example: Москва
+ *               role:
+ *                 type: string
+ *                 enum: [poster, tasker, both]
+ *     responses:
+ *       200:
+ *         description: Профиль обновлен
+ *       400:
+ *         description: Ошибка валидации
+ *       401:
+ *         description: Не авторизован
  */
 router.put(
   '/profile',
@@ -35,9 +121,45 @@ router.put(
 );
 
 /**
- * POST /api/v1/users/avatar
- * Загрузить аватар
- * Protected endpoint - требуется аутентификация
+ * @swagger
+ * /users/avatar:
+ *   post:
+ *     summary: Загрузить аватар
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *                 description: Изображение (jpeg, png, gif, webp, до 5MB)
+ *     responses:
+ *       200:
+ *         description: Аватар загружен
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     avatarUrl:
+ *                       type: string
+ *                       example: /uploads/avatars/abc123.jpg
+ *       400:
+ *         description: Неверный формат файла или превышен размер
+ *       401:
+ *         description: Не авторизован
  */
 router.post(
   '/avatar',

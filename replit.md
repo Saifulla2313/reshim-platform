@@ -65,3 +65,41 @@ The platform uses a JWT-based dual-token strategy with security best practices:
 
 ### Third-Party Services
 - **Database**: PostgreSQL (local or cloud-hosted)
+
+## API Documentation
+Swagger documentation is available at `/api-docs` on the backend (port 8000). All endpoints are documented with request/response schemas.
+
+### Key API Endpoints
+**Authentication** (`/auth`):
+- `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`
+- `GET /me` - Current user profile
+- `POST /forgot-password`, `POST /reset-password`
+- `POST /complete-onboarding`
+
+**Users** (`/users`):
+- `GET /:userId` - User profile by ID
+- `PUT /profile` - Update own profile
+- `POST /avatar` - Upload avatar
+
+**Tasks** (`/tasks`):
+- CRUD operations with filters, pagination
+- `GET /my-tasks` - User's own tasks
+
+**Offers** (`/offers`):
+- Create, accept/reject offers
+- `GET /my-offers` - User's own offers
+
+**Reviews** (`/reviews`):
+- `POST /` - Create review
+- `GET /user/:userId` - User's reviews with stats
+
+**Notifications** (`/notifications`):
+- `GET /` - List notifications
+- `PATCH /:id/read`, `PATCH /read-all`
+
+## Recent Changes (Nov 2025)
+- Unified API types to snake_case matching backend responses (Task, Offer interfaces)
+- Connected EditProfile, MyProfile, UserProfile, ReviewForm to real backend APIs
+- Added comprehensive error handling in ReviewForm (409 duplicate, 400 validation, 401 auth, 404 not found)
+- Complete Swagger documentation for Users, Reviews, Notifications endpoints
+- Note: SMTP not configured - password reset emails require setup

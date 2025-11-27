@@ -9,6 +9,9 @@ export * as offersApi from "./offers";
 export * as categoriesApi from "./categories";
 export * as onboardingApi from "./onboarding";
 export * as chatApi from "./chat";
+export * as usersApi from "./users";
+export * as reviewsApi from "./reviews";
+export * as notificationsApi from "./notifications";
 
 // Экспорт типов
 export * from "./types";

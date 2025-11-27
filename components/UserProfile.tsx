@@ -1,4 +1,6 @@
-import { useState } from "react";
+"use client";
+
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -13,27 +15,21 @@ import {
   MapPin,
   User,
   Award,
-  Briefcase
+  Briefcase,
+  Loader2
 } from "lucide-react";
+import * as usersApi from "@/lib/api/users";
+import * as reviewsApi from "@/lib/api/reviews";
 
 interface Review {
   id: string;
-  authorId: string;
-  authorName: string;
-  authorAvatar?: string;
+  reviewer_id: string;
+  reviewer_name?: string;
+  reviewer_avatar?: string;
   rating: number;
   comment: string;
-  taskTitle: string;
-  createdAt: string;
-}
-
-interface UserStats {
-  completedTasks: number;
-  activeTasksAsPoster: number;
-  activeTasksAsTasker: number;
-  memberSince: string;
-  location: string;
-  responseTime: string;
+  task_title?: string;
+  created_at: string;
 }
 
 interface UserProfileData {
@@ -43,7 +39,9 @@ interface UserProfileData {
   bio?: string;
   rating: number;
   reviewsCount: number;
-  stats: UserStats;
+  completedTasks: number;
+  location?: string;
+  memberSince: string;
   reviews: Review[];
   ratingDistribution: {
     5: number;
@@ -54,84 +52,66 @@ interface UserProfileData {
   };
 }
 
-// Моковые данные
-const mockUserProfile: UserProfileData = {
-  userId: "user1",
-  name: "Дмитрий Иванов",
-  bio: "Профессиональный мастер по сборке мебели. Работаю более 5 лет. Гарантирую качество и пунктуальность.",
-  rating: 4.8,
-  reviewsCount: 47,
-  stats: {
-    completedTasks: 52,
-    activeTasksAsPoster: 2,
-    activeTasksAsTasker: 3,
-    memberSince: "2023-03-15",
-    location: "Москва",
-    responseTime: "в течение часа"
-  },
-  ratingDistribution: {
-    5: 38,
-    4: 7,
-    3: 2,
-    2: 0,
-    1: 0
-  },
-  reviews: [
-    {
-      id: "r1",
-      authorId: "a1",
-      authorName: "Анна Смирнова",
-      rating: 5,
-      comment: "Отличный мастер! Собрал шкаф быстро и аккуратно. Все инструменты свои, работал чисто. Рекомендую!",
-      taskTitle: "Сборка мебели IKEA",
-      createdAt: "2025-10-15T14:30:00"
-    },
-    {
-      id: "r2",
-      authorId: "a2",
-      authorName: "Сергей Петров",
-      rating: 5,
-      comment: "Профессионал своего дела. Приехал вовремя, работал быстро, все объяснил. Очень доволен результатом.",
-      taskTitle: "Установка полок",
-      createdAt: "2025-10-10T16:20:00"
-    },
-    {
-      id: "r3",
-      authorId: "a3",
-      authorName: "Мария Иванова",
-      rating: 4,
-      comment: "Хорошо выполнил работу, но приехал с опозданием на 30 минут. В остальном всё отлично.",
-      taskTitle: "Сборка кровати",
-      createdAt: "2025-10-05T10:15:00"
-    },
-    {
-      id: "r4",
-      authorId: "a4",
-      authorName: "Алексей Козлов",
-      rating: 5,
-      comment: "Очень аккуратный и внимательный мастер. Обратил внимание на нюансы, которые я не заметил. Спасибо!",
-      taskTitle: "Сборка кухонного гарнитура",
-      createdAt: "2025-09-28T12:00:00"
-    },
-    {
-      id: "r5",
-      authorId: "a5",
-      authorName: "Ольга Волкова",
-      rating: 5,
-      comment: "Рекомендую! Быстро, качественно, недорого. Будем обращаться еще.",
-      taskTitle: "Сборка детской мебели",
-      createdAt: "2025-09-20T09:30:00"
-    }
-  ]
-};
-
 interface UserProfileProps {
   userId: string;
   onBack: () => void;
 }
 
 export function UserProfile({ userId, onBack }: UserProfileProps) {
-  const [profile] = useState<UserProfileData>(mockUserProfile);
+  const [profile, setProfile] = useState<UserProfileData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadProfile();
+  }, [userId]);
+
+  const loadProfile = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const [profileResponse, reviewsResponse] = await Promise.all([
+        usersApi.getUserProfile(userId),
+        reviewsApi.getUserReviews(userId),
+      ]);
+
+      if (profileResponse.success && profileResponse.data) {
+        const user = profileResponse.data;
+        
+        let reviews: Review[] = [];
+        let ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+        let reviewsCount = 0;
+
+        if (reviewsResponse.success && reviewsResponse.data) {
+          reviews = reviewsResponse.data.reviews || [];
+          reviewsCount = reviewsResponse.data.stats?.totalReviews || 0;
+          ratingDistribution = reviewsResponse.data.stats?.ratingDistribution || ratingDistribution;
+        }
+
+        setProfile({
+          userId: user.id,
+          name: user.full_name,
+          avatar: user.avatar_url,
+          bio: user.bio,
+          rating: user.rating || 0,
+          reviewsCount,
+          completedTasks: user.completed_tasks || 0,
+          location: user.location,
+          memberSince: user.created_at,
+          reviews,
+          ratingDistribution,
+        });
+      } else {
+        setError("Пользователь не найден");
+      }
+    } catch (error: any) {
+      console.error("Ошибка загрузки профиля:", error);
+      setError(error.error || "Ошибка загрузки профиля");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -143,7 +123,8 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
   };
 
   const getMemberDuration = () => {
-    const memberDate = new Date(profile.stats.memberSince);
+    if (!profile) return "";
+    const memberDate = new Date(profile.memberSince);
     const now = new Date();
     const months = Math.floor(
       (now.getTime() - memberDate.getTime()) / (1000 * 60 * 60 * 24 * 30)
@@ -156,9 +137,34 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
     return `${months} ${months === 1 ? "месяц" : months < 5 ? "месяца" : "месяцев"} на платформе`;
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="h-5 w-5 mr-2" />
+              Назад
+            </Button>
+          </div>
+        </header>
+        <div className="flex items-center justify-center py-20">
+          <p className="text-gray-500">{error || "Профиль не найден"}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
@@ -168,9 +174,7 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        {/* Profile Header */}
         <Card className="p-6">
           <div className="flex items-start gap-6">
             <Avatar className="h-24 w-24">
@@ -191,20 +195,22 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
               <div className="flex items-center gap-6 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                  <span className="text-xl">{profile.rating}</span>
+                  <span className="text-xl">{profile.rating.toFixed(1)}</span>
                   <span className="text-gray-600">({profile.reviewsCount} отзывов)</span>
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
                   <CheckCircle className="h-4 w-4" />
-                  <span>{profile.stats.completedTasks} выполненных задач</span>
+                  <span>{profile.completedTasks} выполненных задач</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-6 text-sm text-gray-600 flex-wrap">
-                <div className="flex items-center gap-1">
-                  <MapPin className="h-4 w-4" />
-                  <span>{profile.stats.location}</span>
-                </div>
+                {profile.location && (
+                  <div className="flex items-center gap-1">
+                    <MapPin className="h-4 w-4" />
+                    <span>{profile.location}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span>{getMemberDuration()}</span>
@@ -214,7 +220,6 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
           </div>
         </Card>
 
-        {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="p-5">
             <div className="flex items-center gap-3">
@@ -222,7 +227,7 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
                 <Award className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl">{profile.stats.completedTasks}</p>
+                <p className="text-2xl">{profile.completedTasks}</p>
                 <p className="text-sm text-gray-600">Выполнено задач</p>
               </div>
             </div>
@@ -234,8 +239,8 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
                 <Briefcase className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl">{profile.stats.activeTasksAsTasker}</p>
-                <p className="text-sm text-gray-600">Активных задач</p>
+                <p className="text-2xl">{profile.reviewsCount}</p>
+                <p className="text-sm text-gray-600">Отзывов</p>
               </div>
             </div>
           </Card>
@@ -246,14 +251,13 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
                 <Star className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl">{profile.rating}</p>
+                <p className="text-2xl">{profile.rating.toFixed(1)}</p>
                 <p className="text-sm text-gray-600">Средний рейтинг</p>
               </div>
             </div>
           </Card>
         </div>
 
-        {/* Reviews Section */}
         <Card className="p-6">
           <Tabs defaultValue="reviews" className="space-y-6">
             <TabsList className="grid w-full grid-cols-2">
@@ -263,7 +267,6 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
               <TabsTrigger value="rating">Рейтинг</TabsTrigger>
             </TabsList>
 
-            {/* Reviews Tab */}
             <TabsContent value="reviews" className="space-y-4">
               {profile.reviews.map((review) => (
                 <Card key={review.id} className="p-5 bg-gray-50">
@@ -271,13 +274,13 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={review.authorAvatar} />
+                          <AvatarImage src={review.reviewer_avatar} />
                           <AvatarFallback className="bg-blue-100 text-blue-600">
                             <User className="h-5 w-5" />
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{review.authorName}</p>
+                          <p className="font-medium">{review.reviewer_name || "Пользователь"}</p>
                           <div className="flex items-center gap-1">
                             {Array.from({ length: 5 }).map((_, i) => (
                               <Star
@@ -293,15 +296,17 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
                         </div>
                       </div>
                       <span className="text-sm text-gray-500">
-                        {formatDate(review.createdAt)}
+                        {formatDate(review.created_at)}
                       </span>
                     </div>
 
                     <p className="text-gray-700">{review.comment}</p>
                     
-                    <Badge variant="outline" className="text-xs">
-                      {review.taskTitle}
-                    </Badge>
+                    {review.task_title && (
+                      <Badge variant="outline" className="text-xs">
+                        {review.task_title}
+                      </Badge>
+                    )}
                   </div>
                 </Card>
               ))}
@@ -313,10 +318,9 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
               )}
             </TabsContent>
 
-            {/* Rating Distribution Tab */}
             <TabsContent value="rating" className="space-y-4">
               <div className="text-center mb-6">
-                <div className="text-5xl mb-2">{profile.rating}</div>
+                <div className="text-5xl mb-2">{profile.rating.toFixed(1)}</div>
                 <div className="flex items-center justify-center gap-1 mb-2">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star

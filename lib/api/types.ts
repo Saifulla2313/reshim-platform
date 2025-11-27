@@ -37,22 +37,22 @@ export interface AuthResponse {
 // ============= TASKS =============
 export interface Task {
   id: string;
-  posterId: string;
-  categoryId: string;
-  categoryName?: string;
+  poster_id: string;
+  category_id: string;
+  category_name?: string;
   title: string;
   description: string;
-  budgetMin: number;
-  budgetMax: number;
+  budget_min: number;
+  budget_max: number;
   deadline?: string;
   location?: string;
   status: "open" | "in_progress" | "completed" | "cancelled";
-  posterName?: string;
-  posterAvatar?: string;
-  posterRating?: number;
-  offersCount?: number;
-  createdAt: string;
-  updatedAt: string;
+  poster_name?: string;
+  poster_avatar?: string;
+  poster_rating?: number;
+  offers_count?: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CreateTaskRequest {
@@ -96,19 +96,19 @@ export interface TasksListResponse {
 // ============= OFFERS =============
 export interface Offer {
   id: string;
-  taskId: string;
-  taskerId: string;
+  task_id: string;
+  tasker_id: string;
   message: string;
-  proposedPrice: number;
+  proposed_price: number;
   status: "pending" | "accepted" | "rejected";
-  createdAt: string;
-  updatedAt: string;
-  acceptedAt?: string;
-  rejectedAt?: string;
-  rejectionReason?: string;
-  taskerName?: string;
-  taskerRating?: number;
-  taskTitle?: string;
+  created_at: string;
+  updated_at: string;
+  accepted_at?: string;
+  rejected_at?: string;
+  rejection_reason?: string;
+  tasker_name?: string;
+  tasker_rating?: number;
+  task_title?: string;
 }
 
 export interface CreateOfferRequest {

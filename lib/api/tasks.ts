@@ -62,3 +62,38 @@ export async function updateTask(
 export async function deleteTask(id: string): Promise<ApiResponse<null>> {
   return del<ApiResponse<null>>(`/tasks/${id}`);
 }
+
+/**
+ * Завершить задачу
+ */
+export async function completeTask(id: string): Promise<ApiResponse<Task>> {
+  return put<ApiResponse<Task>>(`/tasks/${id}/complete`);
+}
+
+/**
+ * Отменить задачу
+ */
+export async function cancelTask(id: string): Promise<ApiResponse<Task>> {
+  return put<ApiResponse<Task>>(`/tasks/${id}/cancel`);
+}
+
+/**
+ * Получить мои задачи (как заказчик)
+ */
+export async function getMyTasks(
+  page: number = 1,
+  limit: number = 10,
+  status?: string
+): Promise<ApiResponse<TasksListResponse>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    my_tasks: "true",
+  });
+  
+  if (status) {
+    params.append("status", status);
+  }
+  
+  return get<ApiResponse<TasksListResponse>>(`/tasks?${params.toString()}`);
+}
