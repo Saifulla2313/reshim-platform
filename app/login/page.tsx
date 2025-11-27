@@ -7,7 +7,7 @@ import { authApi } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setIsAuthenticated } = useApp();
+  const { setIsAuthenticated, setAccessToken, setUser } = useApp();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -18,10 +18,17 @@ export default function LoginPage() {
     try {
       const response = await authApi.login({ email, password });
 
-      // Сохраняем токен и данные пользователя
-      localStorage.setItem("token", response.data.token);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-      
+      // Сохраняем токен и данные пользователя через AppContext
+      const userData = {
+        id: response.data.user.id,
+        name: response.data.user.full_name,
+        email: response.data.user.email,
+        role: response.data.user.role,
+        avatar_url: response.data.user.avatar_url,
+      };
+
+      setAccessToken(response.data.token);
+      setUser(userData);
       setIsAuthenticated(true);
       
       // Проверяем, прошел ли пользователь онбординг
