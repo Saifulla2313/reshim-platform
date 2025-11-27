@@ -152,15 +152,11 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick, initia
     return "date";
   };
 
-  const applyFilters = () => {
-    setFiltersApplied(true);
-    loadTasks();
-  };
-
   const resetFilters = () => {
     setPriceRange([0, 100000]);
     setLocationFilter("");
     setFiltersApplied(false);
+    setCurrentPage(1);
   };
 
   const activeFiltersCount = [
@@ -334,12 +330,9 @@ export function TaskList({ categoryId, categoryName, onBack, onTaskClick, initia
                     />
                   </div>
                 </div>
-                <SheetFooter className="flex gap-2">
-                  <Button variant="outline" onClick={resetFilters} className="flex-1">
-                    Сбросить
-                  </Button>
-                  <Button onClick={applyFilters} className="flex-1">
-                    Применить
+                <SheetFooter>
+                  <Button variant="outline" onClick={resetFilters} className="w-full">
+                    Сбросить фильтры
                   </Button>
                 </SheetFooter>
               </SheetContent>

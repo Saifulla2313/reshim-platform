@@ -19,7 +19,7 @@ export default function TaskListPage() {
 
   return (
     <TaskList
-      categoryId={selectedCategory?.id}
+      categoryId={searchQuery ? undefined : selectedCategory?.id}
       categoryName={searchQuery ? `Поиск: ${searchQuery}` : selectedCategory?.name}
       onBack={handleBack}
       onTaskClick={handleTaskClick}
