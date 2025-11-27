@@ -6,6 +6,7 @@ import { Router } from 'express';
 import { getUserProfileController } from '../../controllers/users/get-user-profile.controller';
 import { updateUserProfileController } from '../../controllers/users/update-user-profile.controller';
 import { uploadAvatarController } from '../../controllers/users/upload-avatar.controller';
+import { updateAvatarUrlController } from '../../controllers/users/update-avatar-url.controller';
 import { handleValidation } from '../../middlewares/validation/handle-validation.middleware';
 import { authenticate } from '../../middlewares/auth/authenticate.middleware';
 import { validateUUID } from '../../middlewares/validation/validate-uuid.middleware';
@@ -166,6 +167,54 @@ router.post(
   authenticate,
   uploadAvatar,
   uploadAvatarController
+);
+
+/**
+ * @swagger
+ * /users/avatar:
+ *   put:
+ *     summary: Обновить URL аватара (после загрузки через presigned URL)
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - avatarUrl
+ *             properties:
+ *               avatarUrl:
+ *                 type: string
+ *                 example: /objects/avatars/user-id-timestamp.jpg
+ *                 description: Путь к аватару в Object Storage
+ *     responses:
+ *       200:
+ *         description: Аватар обновлен
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     avatarUrl:
+ *                       type: string
+ *       400:
+ *         description: Некорректный URL
+ *       401:
+ *         description: Не авторизован
+ */
+router.put(
+  '/avatar',
+  authenticate,
+  updateAvatarUrlController
 );
 
 export default router;

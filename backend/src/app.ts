@@ -123,6 +123,8 @@ import userRoutes from './routes/users/user.routes';
 import reviewRoutes from './routes/reviews/review.routes';
 import notificationRoutes from './routes/notifications/notification.routes';
 import chatRoutes from './routes/chat/chat.routes';
+import storageRoutes from './routes/storage/storage.routes';
+import objectsRoutes from './routes/storage/objects.routes';
 
 app.use(`/api/${appConfig.apiVersion}/auth`, authRoutes);
 app.use(`/api/${appConfig.apiVersion}/tasks`, taskRoutes);
@@ -132,6 +134,8 @@ app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
 app.use(`/api/${appConfig.apiVersion}/reviews`, reviewRoutes);
 app.use(`/api/${appConfig.apiVersion}/notifications`, notificationRoutes);
 app.use(`/api/${appConfig.apiVersion}`, chatRoutes);
+app.use(`/api/${appConfig.apiVersion}/storage`, storageRoutes);
+app.use('/objects', objectsRoutes);
 
 // ============================================
 // ERROR HANDLING

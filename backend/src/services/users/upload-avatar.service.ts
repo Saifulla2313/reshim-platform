@@ -14,7 +14,7 @@ export class UploadAvatarService {
       throw new NotFoundError('Пользователь не найден');
     }
 
-    if (user.avatar_url) {
+    if (user.avatar_url && user.avatar_url.startsWith('/uploads/')) {
       const oldAvatarPath = path.join(process.cwd(), 'uploads', 'avatars', path.basename(user.avatar_url));
       if (fs.existsSync(oldAvatarPath)) {
         try {
@@ -27,6 +27,22 @@ export class UploadAvatarService {
 
     const avatarUrl = `/uploads/avatars/${file.filename}`;
     
+    await UserRepository.updateAvatarUrl(userId, avatarUrl);
+
+    return { avatarUrl };
+  }
+
+  static async updateAvatarUrl(userId: string, avatarUrl: string): Promise<{ avatarUrl: string }> {
+    const user = await UserRepository.findById(userId);
+    
+    if (!user) {
+      throw new NotFoundError('Пользователь не найден');
+    }
+
+    if (!avatarUrl.startsWith('/objects/')) {
+      throw new Error('Некорректный URL аватара');
+    }
+
     await UserRepository.updateAvatarUrl(userId, avatarUrl);
 
     return { avatarUrl };

@@ -65,9 +65,10 @@ The platform uses a JWT-based dual-token strategy with security best practices:
 
 ### Third-Party Services
 - **Database**: PostgreSQL (local or cloud-hosted)
+- **Object Storage**: Replit Object Storage (Google Cloud Storage backed) for avatar uploads via presigned URLs
 
 ## API Documentation
-Swagger documentation is available at `/api/docs` on the backend (port 8000). JSON schema available at `/api/docs.json`. All 32 endpoints are documented with request/response schemas.
+Swagger documentation is available at `/api/docs` on the backend (port 8000). JSON schema available at `/api/docs.json`. All 36 endpoints are documented with request/response schemas. Full documentation available in `backend/docs/API_ENDPOINTS.md`.
 
 ### Key API Endpoints
 **Authentication** (`/auth`) - 8 endpoints:
@@ -117,5 +118,9 @@ Swagger documentation is available at `/api/docs` on the backend (port 8000). JS
 - Added new API endpoint `/offers/for-my-tasks` for poster offers view
 - TaskDetail now loads full tasker profiles (reviews_count, completed_tasks) for offers
 - Removed all mock data from components - full API integration complete
-- Complete Swagger documentation for all 32 endpoints
+- Complete Swagger documentation for all 36 endpoints
+- **Object Storage Integration**: Added Replit Object Storage for avatar uploads via presigned URLs
+  - New endpoint `POST /storage/upload-url` for getting presigned upload URLs
+  - New endpoint `PUT /users/avatar` for updating avatar URL after upload
+  - Objects served via `/objects/*` routes
 - Note: SMTP not configured - password reset emails require setup
