@@ -17,7 +17,8 @@ import {
   CheckCircle,
   Clock,
   XCircle,
-  DollarSign
+  DollarSign,
+  MessageCircle
 } from "lucide-react";
 
 interface Task {
@@ -166,9 +167,10 @@ interface MyProfileProps {
   onBack: () => void;
   onEditProfile: () => void;
   onTaskClick: (taskId: string) => void;
+  onChatsClick?: () => void;
 }
 
-export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps) {
+export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: MyProfileProps) {
   const [userData] = useState<UserData>(mockUserData);
   const [myTasks] = useState<Task[]>(mockMyTasks);
   const [myOffers] = useState<Offer[]>(mockMyOffers);
@@ -330,10 +332,18 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps
               </div>
             </div>
 
-            <Button onClick={onEditProfile} className="bg-blue-600 hover:bg-blue-700">
-              <Edit className="h-4 w-4 mr-2" />
-              Редактировать
-            </Button>
+            <div className="flex gap-2">
+              {onChatsClick && (
+                <Button onClick={onChatsClick} variant="outline">
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Чаты
+                </Button>
+              )}
+              <Button onClick={onEditProfile} className="bg-blue-600 hover:bg-blue-700">
+                <Edit className="h-4 w-4 mr-2" />
+                Редактировать
+              </Button>
+            </div>
           </div>
         </Card>
 
