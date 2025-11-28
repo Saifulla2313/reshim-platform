@@ -6,7 +6,6 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
-import { useAuthFetchWithBase } from "@/hooks/useAuthFetchWithBase";
 
 interface RegisterProps {
   onRegister: (name: string, email: string, password: string) => void;
@@ -40,8 +39,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
-  const authFetch = useAuthFetchWithBase();
+  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -88,8 +86,11 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
     setErrors({});
 
     try {
-      const response = await authFetch(`${BASE_URL}/auth/register`, {
+      const response = await fetch(`${BASE_URL}/auth/register`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),

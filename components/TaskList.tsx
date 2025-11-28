@@ -64,7 +64,7 @@ interface TaskListProps {
   onTaskClick: (taskId: string) => void;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 export function TaskList({ categoryId, categoryName, onBack, onTaskClick }: TaskListProps) {
   const [sortBy, setSortBy] = useState<string>("date");

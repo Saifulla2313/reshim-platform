@@ -99,7 +99,7 @@ interface MyProfileProps {
   onTaskClick: (taskId: string) => void;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps) {
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -128,12 +128,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps
       return;
     }
     try {
-      const response = await fetch(`http://185.244.22.130:8000/api/v1/users/782dd693-311a-49a5-b724-c7aade8dfc4e`, {
-        method: "GET",
-        headers:{
-          "Authorization": `Bearer ${token}`
-        }
-      });
+      const response = await authFetch(`/auth/me`);
 
       if (!response.ok) {
         throw new Error(`Ошибка: ${response.status}`);

@@ -55,7 +55,7 @@ interface HomePageProps {
 //   { id: "other", name: "Прочее", icon: MoreHorizontal, count: 198 },
 // ];
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 // Маппинг иконок с бэкенда на компоненты Lucide
 const iconMap: Record<string, any> = {

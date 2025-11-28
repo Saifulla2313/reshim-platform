@@ -60,7 +60,7 @@ interface MyOffersProps {
   onTaskClick: (taskId: string) => void;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
   const [offers, setOffers] = useState<Offer[]>([]);
