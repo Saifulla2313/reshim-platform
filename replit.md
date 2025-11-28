@@ -119,9 +119,13 @@ Swagger documentation is available at `/api/docs` on the backend (port 8000). JS
   - New components: CreateTask, EditProfile, HomePage, Login, MessagesPanel, MyOffers, MyProfile, Onboarding*, Register, ReviewForm, TaskDetail, TaskList, UserProfile
   - Uses useAuthFetchWithBase hook with js-cookie for authentication
   - API calls via NEXT_PUBLIC_API_BASE_URL or /api/v1 fallback
+  - Fixed BASE_URL in all components to use `/api/v1` instead of hardcoded localhost
 - **Object Storage Integration**: Added Replit Object Storage for avatar uploads via presigned URLs
   - New endpoint `POST /storage/upload-url` for getting presigned upload URLs
   - New endpoint `PUT /users/avatar` for updating avatar URL after upload
   - Objects served via `/objects/*` routes
 - Complete Swagger documentation for all 37 endpoints
+- **Documentation added**:
+  - `docs/ENV.md` - Environment variables reference
+  - `docs/FRONTEND_INTEGRATION_TASKS.md` - Frontend-backend integration status and tasks
 - Note: SMTP not configured - password reset emails require setup
