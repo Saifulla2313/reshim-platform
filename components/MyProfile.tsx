@@ -1,11 +1,10 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import Cookies from 'js-cookie';
 import {
   ArrowLeft,
   Star,
@@ -19,109 +18,239 @@ import {
   CheckCircle,
   Clock,
   XCircle,
-  DollarSign,
-  MessageCircle,
-  Loader2
+  DollarSign
 } from "lucide-react";
-import { authApi, tasksApi, offersApi } from "@/lib/api";
-import * as reviewsApi from "@/lib/api/reviews";
-import type { Task, Offer } from "@/lib/api/types";
+import { useAuthFetchWithBase } from "@/hooks/useAuthFetchWithBase";
+
+interface Task {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  budget: number;
+  location: string;
+  deadline: string;
+  status: "active" | "in_progress" | "completed" | "cancelled";
+  offersCount: number;
+  createdAt: string;
+}
+
+interface Offer {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  taskCategory: string;
+  myPrice: number;
+  status: "pending" | "accepted" | "rejected";
+  createdAt: string;
+}
 
 interface Review {
   id: string;
-  reviewer_id: string;
-  reviewer_name?: string;
-  reviewer_avatar?: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar?: string;
   rating: number;
   comment: string;
-  task_title?: string;
-  created_at: string;
+  taskTitle: string;
+  createdAt: string;
 }
 
 interface UserData {
-  userId: string;
+  id: string;
   name: string;
+  email: string;
+  phone?: string;
+  role: "poster" | "tasker" | "both";
   avatar?: string;
   bio?: string;
-  role: "poster" | "tasker" | "both";
-  location?: string;
-  memberSince: string;
+  location: string;
   rating: number;
   reviewsCount: number;
   completedTasks: number;
+  memberSince: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface UserResponse {
+  success: boolean;
+  data: UserData;
+}
+
+interface TasksResponse {
+  success: boolean;
+  data: Task[];
+}
+
+interface OffersResponse {
+  success: boolean;
+  data: Offer[];
+}
+
+interface ReviewsResponse {
+  success: boolean;
+  data: Review[];
 }
 
 interface MyProfileProps {
   onBack: () => void;
   onEditProfile: () => void;
   onTaskClick: (taskId: string) => void;
-  onChatsClick?: () => void;
 }
 
-export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: MyProfileProps) {
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps) {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [myTasks, setMyTasks] = useState<Task[]>([]);
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
   const [myReviews, setMyReviews] = useState<Review[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [userId, setUserId] = useState<any>('')
+  const getAuthToken = () => {
+    return Cookies.get('access');
+  };
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  // Получение токена из localStorage
+  // const getAuthToken = () => {
+  //   return localStorage.getItem("authToken") || sessionStorage.getItem("authToken");
+  // };
+  const authFetch = useAuthFetchWithBase();
+  const token = Cookies.get('access');
+  // Загрузка данных профиля
+  const fetchUserData = async () => {
+    const token = getAuthToken();
+    if (!token) {
+      setError("Требуется авторизация");
+      setLoading(false);
+      return;
+    }
     try {
-      setIsLoading(true);
-
-      const userResponse = await authApi.getCurrentUser();
-      if (userResponse.success && userResponse.data) {
-        const user = userResponse.data as any;
-        setUserData({
-          userId: user.id,
-          name: user.full_name,
-          avatar: user.avatar_url,
-          bio: user.bio || "",
-          role: user.role,
-          location: user.location || "",
-          memberSince: user.created_at,
-          rating: user.rating || 0,
-          reviewsCount: 0,
-          completedTasks: user.completed_tasks || 0,
-        });
-
-        const [tasksResponse, offersResponse, reviewsResponse] = await Promise.all([
-          tasksApi.getMyTasks(1, 20).catch(() => ({ success: false, data: { tasks: [] } })),
-          offersApi.getMyOffers().catch(() => ({ success: false, data: [] })),
-          reviewsApi.getUserReviews(user.id).catch(() => ({ success: false, data: { reviews: [], stats: { totalReviews: 0 } } })),
-        ]);
-
-        if (tasksResponse.success && tasksResponse.data) {
-          setMyTasks(tasksResponse.data.tasks || []);
+      const response = await fetch(`http://185.244.22.130:8000/api/v1/users/782dd693-311a-49a5-b724-c7aade8dfc4e`, {
+        method: "GET",
+        headers:{
+          "Authorization": `Bearer ${token}`
         }
+      });
 
-        if (offersResponse.success && offersResponse.data) {
-          const offers = Array.isArray(offersResponse.data) ? offersResponse.data : [];
-          setMyOffers(offers);
-        }
-
-        if (reviewsResponse.success && reviewsResponse.data) {
-          setMyReviews(reviewsResponse.data.reviews || []);
-          setUserData(prev => prev ? {
-            ...prev,
-            reviewsCount: reviewsResponse.data.stats?.totalReviews || 0,
-          } : null);
-        }
+      if (!response.ok) {
+        throw new Error(`Ошибка: ${response.status}`);
       }
-    } catch (error) {
-      console.error("Ошибка загрузки данных:", error);
-    } finally {
-      setIsLoading(false);
+
+      const data: UserResponse = await response.json();
+      
+      if (data.success) {
+        setUserData(data.data);
+      } else {
+        throw new Error("Не удалось загрузить данные пользователя");
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке данных пользователя:", err);
+      setError(err instanceof Error ? err.message : "Ошибка при загрузке данных");
     }
   };
 
+  // Загрузка задач пользователя
+  const fetchMyTasks = async () => {
+    const token = getAuthToken();
+    if (!token) return;
+
+    try {
+      // Здесь нужно заменить на ваш реальный endpoint для получения задач пользователя
+      const response = await authFetch(`/tasks/my-tasks`, {
+        method: "GET",
+      });
+
+      if (response.ok) {
+        const data: TasksResponse = await response.json();
+        if (data.success) {
+          setMyTasks(data.data);
+        }
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке задач:", err);
+    }
+  };
+
+  // Загрузка откликов пользователя
+  const fetchMyOffers = async () => {
+    const token = getAuthToken();
+    if (!token) return;
+
+    try {
+      // Здесь нужно заменить на ваш реальный endpoint для получения откликов пользователя
+      const response = await authFetch(`/offers/my`, {
+        method: "GET",
+      });
+
+      if (response.ok) {
+        const data: OffersResponse = await response.json();
+        if (data.success) {
+          setMyOffers(data.data);
+        }
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке откликов:", err);
+    }
+  };
+
+  // Загрузка отзывов о пользователе
+  const fetchMyReviews = async () => {
+    const token = getAuthToken();
+    if (!token) return;
+
+    try {
+      // Здесь нужно заменить на ваш реальный endpoint для получения отзывов
+      const response = await authFetch(`${BASE_URL}/reviews/my-reviews`, {
+        method: "GET",
+      });
+
+      if (response.ok) {
+        const data: ReviewsResponse = await response.json();
+        if (data.success) {
+          setMyReviews(data.data);
+        }
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке отзывов:", err);
+    }
+  };
+  const getUserId = async () => {
+    const myId = await localStorage.getItem('user')
+    // console.log(JSON.parse(myId).id)
+    setUserId(JSON.parse(myId).id)
+  }
+  // Загрузка всех данных при монтировании компонента
+  useEffect(() => {
+     
+    const loadData = async () => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        await Promise.all([
+          getUserId(),
+          fetchUserData(),
+          // fetchMyTasks(),
+          // fetchMyOffers(),
+          // fetchMyReviews()
+        ]);
+      } catch (err) {
+        console.error("Ошибка при загрузке данных:", err);
+        setError("Не удалось загрузить данные профиля");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
   const getStatusBadge = (status: Task["status"]) => {
     switch (status) {
-      case "open":
+      case "active":
         return (
           <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
             <Clock className="h-3 w-3 mr-1" />
@@ -198,9 +327,8 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
     });
   };
 
-  const getMemberDuration = () => {
-    if (!userData) return "";
-    const memberDate = new Date(userData.memberSince);
+  const getMemberDuration = (memberSince: string) => {
+    const memberDate = new Date(memberSince);
     const now = new Date();
     const months = Math.floor(
       (now.getTime() - memberDate.getTime()) / (1000 * 60 * 60 * 24 * 30)
@@ -213,10 +341,47 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
     return `${months} ${months === 1 ? "месяц" : months < 5 ? "месяца" : "месяцев"} на платформе`;
   };
 
-  if (isLoading) {
+  // Обновление данных
+  const handleRefresh = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await Promise.all([
+        fetchUserData(),
+        fetchMyTasks(),
+        fetchMyOffers(),
+        fetchMyReviews()
+      ]);
+    } catch (err) {
+      setError("Не удалось обновить данные");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Загрузка профиля...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error}</p>
+          <Button onClick={handleRefresh} className="bg-blue-600 hover:bg-blue-700">
+            Попробовать снова
+          </Button>
+          <Button variant="outline" onClick={onBack} className="ml-2">
+            Назад
+          </Button>
+        </div>
       </div>
     );
   }
@@ -224,13 +389,19 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
   if (!userData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Не удалось загрузить профиль</p>
+        <div className="text-center">
+          <p className="text-gray-600 mb-4">Данные пользователя не найдены</p>
+          <Button onClick={onBack} className="bg-blue-600 hover:bg-blue-700">
+            Назад
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
@@ -239,12 +410,16 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               Назад
             </Button>
             <h1 className="text-xl">Мой профиль</h1>
-            <div className="w-20" />
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+              Обновить
+            </Button>
           </div>
         </div>
       </header>
 
+      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+        {/* Profile Header */}
         <Card className="p-6">
           <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
             <Avatar className="h-24 w-24">
@@ -268,7 +443,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               <div className="flex items-center gap-6 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                  <span className="text-xl">{userData.rating.toFixed(1)}</span>
+                  <span className="text-xl">{userData.rating}</span>
                   <span className="text-gray-600">({userData.reviewsCount} отзывов)</span>
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
@@ -278,34 +453,25 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               </div>
 
               <div className="flex items-center gap-6 text-sm text-gray-600 flex-wrap">
-                {userData.location && (
-                  <div className="flex items-center gap-1">
-                    <MapPin className="h-4 w-4" />
-                    <span>{userData.location}</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-1">
+                  <MapPin className="h-4 w-4" />
+                  <span>{userData.location}</span>
+                </div>
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
-                  <span>{getMemberDuration()}</span>
+                  <span>{getMemberDuration(userData.memberSince)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex gap-2">
-              {onChatsClick && (
-                <Button onClick={onChatsClick} variant="outline">
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Переписки
-                </Button>
-              )}
-              <Button onClick={onEditProfile} className="bg-blue-600 hover:bg-blue-700">
-                <Edit className="h-4 w-4 mr-2" />
-                Редактировать
-              </Button>
-            </div>
+            <Button onClick={onEditProfile} className="bg-blue-600 hover:bg-blue-700">
+              <Edit className="h-4 w-4 mr-2" />
+              Редактировать
+            </Button>
           </div>
         </Card>
 
+        {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="p-5 cursor-pointer hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3">
@@ -344,6 +510,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
           </Card>
         </div>
 
+        {/* Tabs */}
         <Card className="p-6">
           <Tabs defaultValue="tasks" className="space-y-6">
             <TabsList className="grid w-full grid-cols-3">
@@ -358,6 +525,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               </TabsTrigger>
             </TabsList>
 
+            {/* Tasks Tab */}
             <TabsContent value="tasks" className="space-y-3">
               {myTasks.map((task) => (
                 <Card 
@@ -369,11 +537,9 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <h3 className="text-lg mb-1">{task.title}</h3>
-                        {task.category_name && (
-                          <Badge variant="outline" className="text-xs">
-                            {task.category_name}
-                          </Badge>
-                        )}
+                        <Badge variant="outline" className="text-xs">
+                          {task.category}
+                        </Badge>
                       </div>
                       {getStatusBadge(task.status)}
                     </div>
@@ -384,26 +550,17 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
 
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 text-sm text-gray-600">
-                        {(task.budget_min || task.budget_max) && (
-                          <div className="flex items-center gap-1">
-                            <DollarSign className="h-4 w-4" />
-                            <span>
-                              {task.budget_min && task.budget_max 
-                                ? `${task.budget_min.toLocaleString()} - ${task.budget_max.toLocaleString()} ₽`
-                                : `${(task.budget_min || task.budget_max || 0).toLocaleString()} ₽`
-                              }
-                            </span>
-                          </div>
-                        )}
-                        {task.location && (
-                          <div className="flex items-center gap-1">
-                            <MapPin className="h-4 w-4" />
-                            <span>{task.location}</span>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1">
+                          <DollarSign className="h-4 w-4" />
+                          <span>₽{task.budget.toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <MapPin className="h-4 w-4" />
+                          <span>{task.location}</span>
+                        </div>
                       </div>
                       <Badge variant="outline">
-                        {task.offers_count || 0} откликов
+                        {task.offersCount} откликов
                       </Badge>
                     </div>
                   </div>
@@ -417,13 +574,17 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               )}
             </TabsContent>
 
+            {/* Offers Tab */}
             <TabsContent value="offers" className="space-y-3">
               {myOffers.map((offer) => (
                 <Card key={offer.id} className="p-5">
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
-                        <h3 className="text-lg mb-1">{offer.task_title || "Задача"}</h3>
+                        <h3 className="text-lg mb-1">{offer.taskTitle}</h3>
+                        <Badge variant="outline" className="text-xs">
+                          {offer.taskCategory}
+                        </Badge>
                       </div>
                       {getOfferStatusBadge(offer.status)}
                     </div>
@@ -431,10 +592,10 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1 text-blue-600">
                         <DollarSign className="h-4 w-4" />
-                        <span className="text-lg">{offer.proposed_price.toLocaleString()} ₽</span>
+                        <span className="text-lg">₽{offer.myPrice.toLocaleString()}</span>
                       </div>
                       <span className="text-sm text-gray-500">
-                        {formatDate(offer.created_at)}
+                        {formatDate(offer.createdAt)}
                       </span>
                     </div>
                   </div>
@@ -448,6 +609,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
               )}
             </TabsContent>
 
+            {/* Reviews Tab */}
             <TabsContent value="reviews" className="space-y-3">
               {myReviews.map((review) => (
                 <Card key={review.id} className="p-5 bg-gray-50">
@@ -455,13 +617,13 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={review.reviewer_avatar} />
+                          <AvatarImage src={review.authorAvatar} />
                           <AvatarFallback className="bg-blue-100 text-blue-600">
                             <User className="h-5 w-5" />
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{review.reviewer_name || "Пользователь"}</p>
+                          <p className="font-medium">{review.authorName}</p>
                           <div className="flex items-center gap-1">
                             {Array.from({ length: 5 }).map((_, i) => (
                               <Star
@@ -477,17 +639,15 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onChatsClick }: 
                         </div>
                       </div>
                       <span className="text-sm text-gray-500">
-                        {formatDate(review.created_at)}
+                        {formatDate(review.createdAt)}
                       </span>
                     </div>
 
                     <p className="text-gray-700">{review.comment}</p>
                     
-                    {review.task_title && (
-                      <Badge variant="outline" className="text-xs">
-                        {review.task_title}
-                      </Badge>
-                    )}
+                    <Badge variant="outline" className="text-xs">
+                      {review.taskTitle}
+                    </Badge>
                   </div>
                 </Card>
               ))}

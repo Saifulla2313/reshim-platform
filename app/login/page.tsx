@@ -2,50 +2,15 @@
 import { Login } from "@/components/Login";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
-import { useState } from "react";
-import { authApi } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setIsAuthenticated, setAccessToken, setUser } = useApp();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { setIsAuthenticated } = useApp();
 
-  const handleLogin = async (email: string, password: string) => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      const response = await authApi.login({ email, password });
-
-      // Сохраняем токен и данные пользователя через AppContext
-      const userData = {
-        id: response.data.user.id,
-        name: response.data.user.full_name,
-        email: response.data.user.email,
-        role: response.data.user.role,
-        avatar_url: response.data.user.avatar_url,
-      };
-
-      console.log("Login - Response:", response.data);
-      console.log("Login - Saving token:", response.data.accessToken);
-      console.log("Login - User data:", userData);
-      setAccessToken(response.data.accessToken);
-      setUser(userData);
-      setIsAuthenticated(true);
-      
-      // Проверяем, прошел ли пользователь онбординг
-      if (response.data.user.hasCompletedOnboarding) {
-        router.push("/home");
-      } else {
-        router.push("/onboarding");
-      }
-    } catch (err: any) {
-      const errorMsg = err.message || "Ошибка соединения с сервером";
-      setError(errorMsg);
-      alert(errorMsg);
-      setIsLoading(false);
-    }
+  const handleLogin = (email: string, password: string) => {
+    console.log("Login:", { email, password });
+    setIsAuthenticated(true);
+    router.push("/onboarding");
   };
 
   return (

@@ -8,8 +8,8 @@ export default function MyOffersPage() {
   const { selectedRole } = useApp();
 
   if (!selectedRole) {
-    router.push("/home");
-    return null;
+    // router.push("/home");
+    // return null;
   }
 
   return (

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -7,10 +6,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
-import { tasksApi, offersApi } from "@/lib/api";
-import * as chatApi from "@/lib/api/chat";
-import * as usersApi from "@/lib/api/users";
-import type { Task, Offer } from "@/lib/api/types";
 import {
   Dialog,
   DialogContent,
@@ -34,40 +29,51 @@ import {
   Loader2
 } from "lucide-react";
 
-interface TaskOffer {
-  id: string;
-  tasker_id: string;
-  tasker_name: string;
-  tasker_avatar?: string;
-  tasker_rating: number;
-  tasker_reviews_count: number;
-  tasker_completed_tasks: number;
-  proposed_price: number;
-  message: string;
-  created_at: string;
-  status: string;
-}
-
 interface TaskDetailData {
   id: string;
   title: string;
   description: string;
-  budget_min: number;
-  budget_max: number;
-  budget_type: "fixed" | "range" | "negotiable";
-  deadline?: string;
-  location?: string;
-  status: "open" | "in_progress" | "completed" | "cancelled";
-  category_id: string;
-  category_name: string;
-  created_at: string;
-  poster_id: string;
-  poster_name: string;
-  poster_avatar?: string;
-  poster_rating: number;
-  poster_reviews_count: number;
-  offers: TaskOffer[];
+  budgetMin: number;
+  budgetMax: number;
+  categoryId: string;
+  categoryName: string;
+  location: string;
+  deadline: string;
+  status: "open" | "in_progress" | "completed";
+  posterId: string;
+  posterName: string;
+  posterAvatar: string | null;
+  posterRating: number;
+  offersCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
+
+interface ApiResponse {
+  success: boolean;
+  data: TaskDetailData;
+}
+
+// Моковые данные для fallback
+const mockTaskDetail: TaskDetailData = {
+  id: "0d813dd6-3187-41ca-91c0-33b40d42a2c0",
+  title: "Задача про",
+  description: "Lorem ipsum dolor sit amet consectetur adipisicing elit. Quos mollitia deleniti quidem officiis eum qui quisquam, praesentium recusandae quibusdam sed dolores magnam dolorem sint quaerat aut at delectus nemo? Excepturi?",
+  budgetMin: 1000,
+  budgetMax: 2000,
+  categoryId: "4ba5ef78-7e2e-4652-bd49-4a22c6351c08",
+  categoryName: "Бухгалтерия",
+  location: "На поселке",
+  deadline: "2025-12-01T21:00:00.000Z",
+  status: "open",
+  posterId: "782dd693-311a-49a5-b724-c7aade8dfc4e",
+  posterName: "MagomedovG",
+  posterAvatar: null,
+  posterRating: 0,
+  offersCount: 0,
+  createdAt: "2025-11-20T23:17:07.334Z",
+  updatedAt: "2025-11-20T23:17:07.334Z"
+};
 
 interface TaskDetailProps {
   taskId: string;
@@ -76,109 +82,50 @@ interface TaskDetailProps {
 }
 
 export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
-  const router = useRouter();
   const [task, setTask] = useState<TaskDetailData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isOfferDialogOpen, setIsOfferDialogOpen] = useState(false);
   const [offerPrice, setOfferPrice] = useState("");
   const [offerDescription, setOfferDescription] = useState("");
-  const [isSubmittingOffer, setIsSubmittingOffer] = useState(false);
-  const [startingChat, setStartingChat] = useState<string | null>(null);
-  const [acceptingOffer, setAcceptingOffer] = useState<string | null>(null);
+  const [offerTime, setOfferTime] = useState("");
 
+  // Загрузка данных задачи
   useEffect(() => {
-    const loadTaskData = async () => {
+    const fetchTask = async () => {
       try {
-        setIsLoading(true);
+        setLoading(true);
         setError(null);
-
-        const taskResponse = await tasksApi.getTaskById(taskId);
-        const apiTask = taskResponse.data as Task;
         
-        let posterReviewsCount = 0;
-        try {
-          const userProfile = await usersApi.getUserProfile(apiTask.poster_id);
-          if (userProfile.success && userProfile.data) {
-            posterReviewsCount = (userProfile.data as any).reviews_count || 0;
-          }
-        } catch (e) {
-          console.log("Could not load poster reviews count");
+        const response = await fetch(`/api/tasks/${taskId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Ошибка загрузки: ${response.status}`);
         }
-
-        const taskData: TaskDetailData = {
-          id: apiTask.id,
-          title: apiTask.title,
-          description: apiTask.description,
-          budget_min: apiTask.budget_min || 0,
-          budget_max: apiTask.budget_max || 0,
-          budget_type: apiTask.budget_min === apiTask.budget_max ? "fixed" : "range",
-          deadline: apiTask.deadline,
-          location: apiTask.location || "",
-          status: apiTask.status,
-          category_id: apiTask.category_id,
-          category_name: apiTask.category_name || "",
-          created_at: apiTask.created_at,
-          poster_id: apiTask.poster_id,
-          poster_name: apiTask.poster_name || "Пользователь",
-          poster_avatar: apiTask.poster_avatar,
-          poster_rating: apiTask.poster_rating || 0,
-          poster_reviews_count: posterReviewsCount,
-          offers: [],
-        };
-
-        if (apiTask.poster_id === currentUserId) {
-          try {
-            const offersData = await offersApi.getTaskOffers(taskId);
-            
-            taskData.offers = offersData.map((offer: any) => ({
-              id: offer.id,
-              tasker_id: offer.tasker_id,
-              tasker_name: offer.tasker_name || "Исполнитель",
-              tasker_avatar: offer.tasker_avatar,
-              tasker_rating: offer.tasker_rating || 0,
-              tasker_reviews_count: offer.tasker_reviews_count || 0,
-              tasker_completed_tasks: offer.tasker_completed_tasks || 0,
-              proposed_price: offer.price || offer.proposed_price,
-              message: offer.description || offer.message,
-              created_at: offer.created_at,
-              status: offer.status,
-            }));
-          } catch (err) {
-            console.error("Ошибка загрузки откликов:", err);
-          }
+        
+        const result: ApiResponse = await response.json();
+        
+        if (result.success && result.data) {
+          setTask(result.data);
+        } else {
+          throw new Error("Неверный формат ответа");
         }
-
-        setTask(taskData);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Ошибка загрузки задачи:", err);
-        setError(err.error || "Не удалось загрузить задачу");
+        setError(err instanceof Error ? err.message : "Произошла ошибка при загрузке");
+        // В случае ошибки используем моковые данные для демонстрации
+        setTask(mockTaskDetail);
       } finally {
-        setIsLoading(false);
+        setLoading(false);
       }
     };
 
-    loadTaskData();
-  }, [taskId, currentUserId]);
+    if (taskId) {
+      fetchTask();
+    }
+  }, [taskId]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-      </div>
-    );
-  }
-
-  if (error || !task) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4">
-        <p className="text-gray-600">{error || "Задача не найдена"}</p>
-        <Button onClick={onBack}>Назад</Button>
-      </div>
-    );
-  }
-
-  const isAuthor = task.poster_id === currentUserId;
+  const isAuthor = task?.posterId === currentUserId;
 
   const getStatusBadge = (status: TaskDetailData["status"]) => {
     switch (status) {
@@ -188,8 +135,6 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
         return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">В работе</Badge>;
       case "completed":
         return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Выполнена</Badge>;
-      case "cancelled":
-        return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Отменена</Badge>;
     }
   };
 
@@ -202,85 +147,135 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
     });
   };
 
-  const formatOfferDate = (dateString: string) => {
+  const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-    
-    if (diffHours < 1) return "Только что";
-    if (diffHours < 24) return `${diffHours} ч. назад`;
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} дн. назад`;
+    return date.toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
   };
 
-  const formatPrice = () => {
-    if (task.budget_type === "range" && task.budget_min !== task.budget_max) {
-      return `₽${task.budget_min.toLocaleString()} - ₽${task.budget_max.toLocaleString()}`;
-    }
-    return `₽${(task.budget_min || task.budget_max).toLocaleString()}`;
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(part => part.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
   };
 
   const handleSubmitOffer = async () => {
-    if (!offerPrice || !offerDescription) return;
-    
     try {
-      setIsSubmittingOffer(true);
-      await offersApi.createOffer({
-        task_id: taskId,
-        proposed_price: parseInt(offerPrice),
-        message: offerDescription,
+      // Здесь будет логика отправки отклика на бэкенд
+      console.log("Submitting offer:", { 
+        taskId, 
+        price: offerPrice, 
+        description: offerDescription, 
+        time: offerTime 
       });
+      
+      // Пример отправки на бэкенд:
+      // const response = await fetch(`/api/tasks/${taskId}/offers`, {
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   },
+      //   body: JSON.stringify({
+      //     price: parseInt(offerPrice),
+      //     description: offerDescription,
+      //     estimatedTime: offerTime
+      //   })
+      // });
+      
       setIsOfferDialogOpen(false);
       setOfferPrice("");
       setOfferDescription("");
-      alert("Отклик отправлен!");
-    } catch (error: any) {
-      console.error("Ошибка отправки отклика:", error);
-      if (error.status === 409) {
-        alert("Вы уже откликнулись на эту задачу");
-      } else {
-        alert(error.error || "Ошибка отправки отклика");
-      }
-    } finally {
-      setIsSubmittingOffer(false);
+      setOfferTime("");
+      
+      // Можно добавить уведомление об успешной отправке
+    } catch (err) {
+      console.error("Ошибка при отправке отклика:", err);
     }
   };
 
-  const handleStartChat = async (taskerId: string) => {
-    try {
-      setStartingChat(taskerId);
-      await chatApi.startConversation(taskId, taskerId);
-      router.push("/messages");
-    } catch (error) {
-      console.error("Ошибка при начале чата:", error);
-      alert("Не удалось начать чат");
-    } finally {
-      setStartingChat(null);
+  const openMapLink = () => {
+    if (task?.location) {
+      window.open(
+        `https://www.google.com/maps?q=${encodeURIComponent(task.location)}`,
+        "_blank"
+      );
     }
   };
 
-  const handleAcceptOffer = async (offerId: string) => {
-    try {
-      setAcceptingOffer(offerId);
-      await offersApi.acceptOffer(offerId);
-      setTask(prev => prev ? {
-        ...prev,
-        status: "in_progress",
-        offers: prev.offers.map(o => ({
-          ...o,
-          status: o.id === offerId ? "accepted" : "rejected"
-        }))
-      } : null);
-    } catch (error: any) {
-      console.error("Ошибка принятия отклика:", error);
-      alert(error.error || "Ошибка принятия отклика");
-    } finally {
-      setAcceptingOffer(null);
-    }
-  };
+  // Состояние загрузки
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-600">Загрузка задачи...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Состояние ошибки
+  if (error && !task) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="h-5 w-5 mr-2" />
+              Назад
+            </Button>
+          </div>
+        </header>
+        <main className="max-w-4xl mx-auto px-4 py-6">
+          <Card className="p-6 text-center">
+            <div className="text-red-600 mb-4">
+              <p className="text-lg font-medium">Ошибка загрузки</p>
+              <p className="text-sm mt-2">{error}</p>
+            </div>
+            <Button onClick={onBack} variant="outline">
+              Вернуться назад
+            </Button>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  // Если задача не найдена
+  if (!task) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="h-5 w-5 mr-2" />
+              Назад
+            </Button>
+          </div>
+        </header>
+        <main className="max-w-4xl mx-auto px-4 py-6">
+          <Card className="p-6 text-center">
+            <p className="text-lg text-gray-600 mb-4">Задача не найдена</p>
+            <Button onClick={onBack} variant="outline">
+              Вернуться назад
+            </Button>
+          </Card>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
@@ -290,7 +285,9 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
         </div>
       </header>
 
+      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+        {/* Task Header */}
         <Card className="p-6">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-4">
@@ -298,7 +295,7 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
                 <h1 className="text-3xl mb-3">{task.title}</h1>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="outline" className="text-blue-600 border-blue-600">
-                    {task.category_name}
+                    {task.categoryName}
                   </Badge>
                   {getStatusBadge(task.status)}
                 </div>
@@ -307,6 +304,7 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
 
             <Separator />
 
+            {/* Price and Deadline */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center gap-3">
                 <div className="bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center">
@@ -314,147 +312,109 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Бюджет</p>
-                  <p className="text-xl text-blue-600">{formatPrice()}</p>
+                  <p className="text-xl text-blue-600">
+                    ₽{task.budgetMin.toLocaleString()} - ₽{task.budgetMax.toLocaleString()}
+                  </p>
+                  <p className="text-xs text-gray-500">диапазон цен</p>
                 </div>
               </div>
 
-              {task.deadline && (
-                <div className="flex items-center gap-3">
-                  <div className="bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center">
-                    <Calendar className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">Срок выполнения</p>
-                    <p className="text-lg">{formatDate(task.deadline)}</p>
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center">
+                  <Calendar className="h-6 w-6 text-blue-600" />
                 </div>
-              )}
+                <div>
+                  <p className="text-sm text-gray-600">Срок выполнения</p>
+                  <p className="text-lg">{formatDate(task.deadline)}</p>
+                </div>
+              </div>
             </div>
 
-            {task.location && (
-              <div className="flex items-start gap-3">
-                <div className="bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0">
-                  <MapPin className="h-6 w-6 text-blue-600" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm text-gray-600 mb-1">Локация</p>
+            {/* Location */}
+            <div className="flex items-start gap-3">
+              <div className="bg-blue-50 w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0">
+                <MapPin className="h-6 w-6 text-blue-600" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm text-gray-600 mb-1">Локация</p>
+                <div className="flex items-center gap-2">
                   <p className="text-lg">{task.location}</p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={openMapLink}
+                    className="h-8"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Карта
+                  </Button>
                 </div>
               </div>
-            )}
+            </div>
           </div>
         </Card>
 
+        {/* Description */}
         <Card className="p-6">
           <h2 className="text-xl mb-3">Описание задачи</h2>
           <p className="text-gray-700 leading-relaxed whitespace-pre-line">{task.description}</p>
           <div className="mt-4 flex items-center gap-2 text-sm text-gray-500">
             <Clock className="h-4 w-4" />
-            <span>Опубликовано {formatDate(task.created_at)}</span>
+            <span>Опубликовано {formatDateTime(task.createdAt)}</span>
           </div>
+          {task.updatedAt !== task.createdAt && (
+            <div className="mt-1 flex items-center gap-2 text-sm text-gray-500">
+              <span>Обновлено {formatDateTime(task.updatedAt)}</span>
+            </div>
+          )}
         </Card>
 
+        {/* Author Info */}
         <Card className="p-6">
           <h2 className="text-xl mb-4">Заказчик</h2>
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src={task.poster_avatar} />
+              <AvatarImage src={task.posterAvatar || undefined} />
               <AvatarFallback className="bg-blue-100 text-blue-600">
-                <User className="h-8 w-8" />
+                {getInitials(task.posterName)}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
-              <h3 className="text-lg mb-1">{task.poster_name}</h3>
+              <h3 className="text-lg mb-1">{task.posterName}</h3>
               <div className="flex items-center gap-4 text-sm text-gray-600">
                 <div className="flex items-center gap-1">
                   <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  <span>{task.poster_rating.toFixed(1)}</span>
+                  <span>{task.posterRating > 0 ? task.posterRating : "Нет оценок"}</span>
                 </div>
-                <span>•</span>
-                <span>{task.poster_reviews_count} отзывов</span>
+                {task.posterRating > 0 && (
+                  <>
+                    <span>•</span>
+                    <span>Рейтинг заказчика</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </Card>
 
-        {isAuthor && task.offers.length > 0 && (
+        {/* Offers Count */}
+        {isAuthor && (
           <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl">Отклики ({task.offers.length})</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl">Отклики на задачу</h2>
+              <Badge variant="outline" className="text-lg px-3 py-1">
+                {task.offersCount}
+              </Badge>
             </div>
-            <div className="space-y-4">
-              {task.offers.map((offer) => (
-                <Card key={offer.id} className="p-4 bg-gray-50">
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-3 flex-1">
-                        <Avatar className="h-12 w-12">
-                          <AvatarImage src={offer.tasker_avatar} />
-                          <AvatarFallback className="bg-blue-100 text-blue-600">
-                            <User className="h-6 w-6" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <h3 className="font-medium mb-1">{offer.tasker_name}</h3>
-                          <div className="flex items-center gap-3 text-sm text-gray-600">
-                            <div className="flex items-center gap-1">
-                              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                              <span>{offer.tasker_rating.toFixed(1)}</span>
-                            </div>
-                            <span>•</span>
-                            <span>{offer.tasker_reviews_count} отзывов</span>
-                            <span>•</span>
-                            <span>{offer.tasker_completed_tasks} задач</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xl text-blue-600">₽{offer.proposed_price.toLocaleString()}</p>
-                        {offer.status === "accepted" && (
-                          <Badge className="bg-green-100 text-green-700">Принят</Badge>
-                        )}
-                        {offer.status === "rejected" && (
-                          <Badge className="bg-gray-100 text-gray-700">Отклонён</Badge>
-                        )}
-                      </div>
-                    </div>
-                    <p className="text-gray-700 text-sm">{offer.message}</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-500">{formatOfferDate(offer.created_at)}</span>
-                      {offer.status === "pending" && (
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleStartChat(offer.tasker_id)}
-                            disabled={startingChat === offer.tasker_id}
-                          >
-                            <MessageCircle className="h-4 w-4 mr-1" />
-                            {startingChat === offer.tasker_id ? "..." : "Написать"}
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            className="bg-blue-600 hover:bg-blue-700"
-                            onClick={() => handleAcceptOffer(offer.id)}
-                            disabled={acceptingOffer === offer.id}
-                          >
-                            {acceptingOffer === offer.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                            ) : (
-                              <CheckCircle className="h-4 w-4 mr-1" />
-                            )}
-                            Принять
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
+            <p className="text-gray-600 mt-2">
+              {task.offersCount === 0 
+                ? "На вашу задачу пока нет откликов" 
+                : `На вашу задачу откликнулось ${task.offersCount} исполнителей`}
+            </p>
           </Card>
         )}
 
+        {/* Action Button for non-authors */}
         {!isAuthor && task.status === "open" && (
           <div className="sticky bottom-6 z-10">
             <Dialog open={isOfferDialogOpen} onOpenChange={setIsOfferDialogOpen}>
@@ -476,18 +436,32 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <label className="text-sm">Ваша цена (₽) *</label>
+                    <label className="text-sm">Ваша цена (₽)</label>
                     <Input
                       type="number"
-                      placeholder="3000"
+                      placeholder="1500"
                       value={offerPrice}
                       onChange={(e) => setOfferPrice(e.target.value)}
+                      min={task.budgetMin}
+                      max={task.budgetMax}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Бюджет заказчика: ₽{task.budgetMin} - ₽{task.budgetMax}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm">Время выполнения</label>
+                    <Input
+                      type="text"
+                      placeholder="например: 3-4 часа"
+                      value={offerTime}
+                      onChange={(e) => setOfferTime(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm">Сообщение заказчику *</label>
+                    <label className="text-sm">Комментарий</label>
                     <Textarea
-                      placeholder="Расскажите о своём опыте и подходе к выполнению задачи (минимум 20 символов)..."
+                      placeholder="Расскажите о своём опыте и подходе к выполнению задачи..."
                       value={offerDescription}
                       onChange={(e) => setOfferDescription(e.target.value)}
                       rows={5}
@@ -499,19 +473,15 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
                     variant="outline"
                     onClick={() => setIsOfferDialogOpen(false)}
                     className="flex-1"
-                    disabled={isSubmittingOffer}
                   >
                     Отмена
                   </Button>
                   <Button
                     onClick={handleSubmitOffer}
                     className="flex-1 bg-blue-600 hover:bg-blue-700"
-                    disabled={isSubmittingOffer || !offerPrice || offerDescription.length < 20}
+                    disabled={!offerPrice || !offerDescription}
                   >
-                    {isSubmittingOffer ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : null}
-                    {isSubmittingOffer ? "Отправка..." : "Отправить отклик"}
+                    Отправить отклик
                   </Button>
                 </div>
               </DialogContent>

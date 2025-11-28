@@ -10,7 +10,6 @@ export default function MyProfilePage() {
       onBack={() => router.push("/home")}
       onEditProfile={() => router.push("/edit-profile")}
       onTaskClick={(id: string) => router.push(`/task-detail/${id}`)}
-      onChatsClick={() => router.push("/profile/chats")}
     />
   );
 }

@@ -1,113 +1,155 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
-import { 
-  Search, 
-  Plus, 
-  Wrench, 
-  Package, 
-  Bike, 
-  Sparkles, 
-  GraduationCap, 
-  Laptop, 
-  Heart, 
-  Camera, 
-  Car, 
+import {
+  Search,
+  Plus,
+  Wrench,
+  Package,
+  Bike,
+  Sparkles,
+  GraduationCap,
+  Laptop,
+  Heart,
+  Camera,
+  Car,
   Scale,
   MoreHorizontal,
-  MapPin,
-  Clock
 } from "lucide-react";
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  budget_min: number;
-  budget_max: number;
-  location?: string;
-  created_at: string;
-  poster_name?: string;
-  category_name?: string;
-}
+import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 
 interface Category {
   id: string;
   name: string;
-  icon?: string;
+  icon: string;
+  tasks_count: number;
 }
 
-const categoryIconMap: Record<string, typeof Wrench> = {
-  "IT и разработка": Laptop,
-  "Автоуслуги": Car,
-  "Доставка": Package,
-  "Красота и здоровье": Heart,
-  "Курьерские услуги": Bike,
-  "Прочее": MoreHorizontal,
-  "Ремонт": Wrench,
-  "Репетиторство": GraduationCap,
-  "Уборка": Sparkles,
-  "Фото и видео": Camera,
-  "Юридические услуги": Scale,
-};
+interface CategoriesResponse {
+  success: boolean;
+  data: {
+    categories: Category[];
+  };
+}
 
 interface HomePageProps {
-  onCategoryClick: (categoryId: string, categoryName: string) => void;
+  onCategoryClick: (categoryId: string) => void;
   onCreateTask: () => void;
   onViewOffers?: () => void;
   onViewProfile?: () => void;
-  onTaskClick?: (taskId: string) => void;
-  onSearch?: (query: string) => void;
-  recentTasks?: Task[];
-  categories?: Category[];
-  isLoadingTasks?: boolean;
 }
 
-export function HomePage({ 
-  onCategoryClick, 
-  onCreateTask, 
-  onViewOffers, 
+// const categories: Category[] = [
+//   { id: "repair", name: "Ремонт и строительство", icon: Wrench, count: 234 },
+//   { id: "delivery", name: "Доставка", icon: Package, count: 156 },
+//   { id: "courier", name: "Курьерские поручения", icon: Bike, count: 89 },
+//   { id: "cleaning", name: "Уборка", icon: Sparkles, count: 178 },
+//   { id: "education", name: "Репетиторы и обучение", icon: GraduationCap, count: 145 },
+//   { id: "it", name: "IT и цифровые услуги", icon: Laptop, count: 267 },
+//   { id: "beauty", name: "Красота и здоровье", icon: Heart, count: 92 },
+//   { id: "media", name: "Фото / Видео / Дизайн", icon: Camera, count: 103 },
+//   { id: "auto", name: "Автоуслуги", icon: Car, count: 67 },
+//   { id: "legal", name: "Юридические и финансовые", icon: Scale, count: 54 },
+//   { id: "other", name: "Прочее", icon: MoreHorizontal, count: 198 },
+// ];
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+// Маппинг иконок с бэкенда на компоненты Lucide
+const iconMap: Record<string, any> = {
+  wrench: Wrench,
+  package: Package,
+  bike: Bike,
+  sparkles: Sparkles,
+  "graduation-cap": GraduationCap,
+  laptop: Laptop,
+  heart: Heart,
+  camera: Camera,
+  car: Car,
+  scale: Scale,
+  "more-horizontal": MoreHorizontal,
+};
+
+export function HomePage({
+  onCategoryClick,
+  onCreateTask,
+  onViewOffers,
   onViewProfile,
-  onTaskClick,
-  onSearch,
-  recentTasks = [],
-  categories = [],
-  isLoadingTasks = false
 }: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredCategories = categories.filter(category =>
-    category.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Загрузка категорий с сервера
+  const fetchCategories = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetch(`${BASE_URL}/categories`);
+      
+      if (!response.ok) {
+        throw new Error(`Ошибка загрузки категорий: ${response.status}`);
+      }
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim() && onSearch) {
-      onSearch(searchQuery.trim());
+      const data: CategoriesResponse = await response.json();
+      
+      if (data.success) {
+        setCategories(data.data.categories);
+      } else {
+        throw new Error("Не удалось загрузить категории");
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке категорий:", err);
+      setError("Не удалось загрузить категории. Попробуйте позже.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
-    if (diffMins < 60) return `${diffMins} мин назад`;
-    if (diffHours < 24) return `${diffHours} ч назад`;
-    return `${diffDays} дн назад`;
+  // Функция для получения компонента иконки
+  const getIconComponent = (iconName: string) => {
+    return iconMap[iconName] || MoreHorizontal;
   };
 
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const visibleCategories = showAll ? filteredCategories : filteredCategories.slice(0, 8);
+
+  // Скелетон для загрузки
+  const CategorySkeleton = () => (
+    <Card className="p-6 border border-gray-200 bg-white/90 backdrop-blur-sm">
+      <div className="flex flex-col items-center text-center space-y-3">
+        <div className="bg-gray-200 w-16 h-16 rounded-2xl flex items-center justify-center animate-pulse">
+          <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
+        </div>
+        <div className="space-y-2 w-full">
+          <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2 mx-auto"></div>
+        </div>
+      </div>
+    </Card>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="bg-gray-50">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl text-blue-600">Решим</h1>
+            <Link href="/">
+              <h1 className="text-2xl font-semibold text-blue-600">Delo</h1>
+            </Link>
             <div className="flex gap-2">
               {onViewOffers && (
                 <Button variant="outline" size="sm" onClick={onViewOffers}>
@@ -119,131 +161,131 @@ export function HomePage({
               </Button>
             </div>
           </div>
-          
-          {/* Search Bar */}
-          <form onSubmit={handleSearch} className="relative">
+
+          {/* Search */}
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
             <Input
               type="text"
               placeholder="Поиск задачи или категории..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-20 h-12"
+              className="pl-10 h-12 rounded-xl"
+              disabled={loading}
             />
-            {searchQuery.trim() && (
-              <Button
-                type="submit"
-                size="sm"
-                className="absolute right-1 top-1/2 transform -translate-y-1/2 h-10"
-              >
-                Найти
-              </Button>
-            )}
-          </form>
+          </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 py-6">
-        {/* Recent Tasks Section */}
-        {recentTasks.length > 0 && (
-          <div className="mb-8">
-            <div className="mb-4">
-              <h2 className="text-xl mb-2">Последние задания</h2>
-              <p className="text-gray-600">Свежие предложения от заказчиков</p>
-            </div>
-            
-            <div className="space-y-3">
-              {isLoadingTasks ? (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Загрузка...</p>
-                </div>
-              ) : (
-                recentTasks.slice(0, 5).map((task) => (
-                  <Card
-                    key={task.id}
-                    className="p-4 cursor-pointer hover:shadow-md transition-shadow"
-                    onClick={() => onTaskClick && onTaskClick(task.id)}
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-base font-semibold text-gray-900">{task.title}</h3>
-                      <span className="text-lg font-bold text-blue-600">
-                        {task.budget_min === task.budget_max 
-                          ? `${task.budget_min?.toLocaleString()} ₽` 
-                          : `${task.budget_min?.toLocaleString()}-${task.budget_max?.toLocaleString()} ₽`}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{task.description}</p>
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      {task.location && (
-                        <div className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          <span>{task.location}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        <span>{formatDate(task.created_at)}</span>
-                      </div>
-                      {task.category_name && (
-                        <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">
-                          {task.category_name}
-                        </span>
-                      )}
-                    </div>
-                  </Card>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="mb-6">
-          <h2 className="text-xl mb-2">Категории услуг</h2>
+      {/* Main */}
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <div className="mb-6 text-center">
+          <h2 className="text-xl font-semibold">Категории услуг</h2>
           <p className="text-gray-600">Выберите категорию или создайте своё задание</p>
         </div>
 
-        {/* Categories Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 pb-24">
-          {filteredCategories.map((category) => {
-            const Icon = categoryIconMap[category.name] || MoreHorizontal;
-            return (
-              <Card
-                key={category.id}
-                className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-blue-600"
-                onClick={() => onCategoryClick(category.id, category.name)}
-              >
-                <div className="flex flex-col items-center text-center space-y-3">
-                  <div className="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center">
-                    <Icon className="w-8 h-8 text-blue-600" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm leading-tight">{category.name}</h3>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        {/* Error State */}
+        {error && (
+          <div className="text-center py-8">
+            <p className="text-red-500 mb-4">{error}</p>
+            <Button 
+              onClick={fetchCategories}
+              variant="outline"
+              className="bg-blue-600 text-white hover:bg-blue-700"
+            >
+              Попробовать снова
+            </Button>
+          </div>
+        )}
 
-        {filteredCategories.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500">Категории не найдены</p>
+        {/* Categories */}
+        <motion.div
+          layout
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4"
+        >
+          <AnimatePresence>
+            {loading ? (
+              // Скелетоны при загрузке
+              Array.from({ length: 8 }).map((_, index) => (
+                <motion.div
+                  key={`skeleton-${index}`}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.2, delay: index * 0.05 }}
+                >
+                  <CategorySkeleton />
+                </motion.div>
+              ))
+            ) : (
+              // Категории после загрузки
+              visibleCategories.map((category) => {
+                const IconComponent = getIconComponent(category.icon);
+                return (
+                  <motion.div
+                    key={category.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Card
+                      className="p-6 cursor-pointer hover:shadow-md active:scale-95 transition-all border border-gray-200 hover:border-blue-500 bg-white/90 backdrop-blur-sm"
+                      onClick={() => onCategoryClick(category.id)}
+                    >
+                      <div className="flex flex-col items-center text-center space-y-3">
+                        <div className="bg-blue-50 w-16 h-16 rounded-2xl flex items-center justify-center">
+                          <IconComponent className="w-8 h-8 text-blue-600" />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-medium leading-tight">{category.name}</h3>
+                          <p className="text-xs text-gray-500">{category.tasks_count} заданий</p>
+                        </div>
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        {!loading && !error && filteredCategories.length > 6 && (
+          <div className="flex justify-center mt-4">
+            <Button
+              variant="ghost"
+              className="text-blue-600 hover:text-blue-700"
+              onClick={() => setShowAll((prev) => !prev)}
+            >
+              {showAll ? "Скрыть" : "Показать все"}
+            </Button>
+          </div>
+        )}
+
+        {!loading && !error && filteredCategories.length === 0 && searchQuery && (
+          <div className="text-center py-12 text-gray-500">
+            Категории не найдены
+          </div>
+        )}
+
+        {!loading && !error && categories.length === 0 && !searchQuery && (
+          <div className="text-center py-12 text-gray-500">
+            Категории временно недоступны
           </div>
         )}
       </main>
 
-      {/* Floating Action Button */}
-      <div className="fixed bottom-6 right-6 z-20">
+      {/* Floating Button */}
+      {/* <div className="fixed bottom-6 right-6 z-20">
         <Button
           onClick={onCreateTask}
           size="lg"
-          className="h-14 px-6 bg-blue-600 hover:bg-blue-700 shadow-lg rounded-full"
+          className="h-14 px-6 bg-blue-600 hover:bg-blue-700 shadow-xl rounded-full flex items-center gap-2"
         >
-          <Plus className="mr-2 h-5 w-5" />
+          <Plus className="h-5 w-5" />
           Создать задачу
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 }

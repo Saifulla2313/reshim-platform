@@ -67,7 +67,7 @@ export function OnboardingWelcome({ onNext }: OnboardingWelcomeProps) {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}
             >
-              Решим
+              Delo
             </motion.h1>
             
             <motion.p

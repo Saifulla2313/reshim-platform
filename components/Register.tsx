@@ -1,26 +1,47 @@
 import { useState } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
+import { useAuthFetchWithBase } from "@/hooks/useAuthFetchWithBase";
 
 interface RegisterProps {
   onRegister: (name: string, email: string, password: string) => void;
   onGoToLogin: () => void;
 }
 
+interface RegisterResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      role: string | null;
+      createdAt: string;
+    };
+    token: string;
+  };
+  errors?: Record<string, string>;
+}
+
 export function Register({ onRegister, onGoToLogin }: RegisterProps) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [name, setName] = useState("MagomedovG");
+  const [email, setEmail] = useState("mgmdvgg@mail.ru");
+  const [password, setPassword] = useState("gamzatgamzat");
+  const [confirmPassword, setConfirmPassword] = useState("gamzatgamzat");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(false);
 
+  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+  const authFetch = useAuthFetchWithBase();
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -56,10 +77,63 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      onRegister(name, email, password);
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+    setErrors({});
+
+    try {
+      const response = await authFetch(`${BASE_URL}/auth/register`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          confirmPassword,
+        }),
+      });
+
+      const data: RegisterResponse = await response.json();
+
+      if (response.status === 201 && data.success) {
+        // Успешная регистрация
+        if (data.data) {
+          // Сохраняем токен в куки (на 30 дней)
+          Cookies.set('authToken', data.data.token, { 
+            expires: 30,
+            path: '/',
+            sameSite: 'strict'
+          });
+          
+          // Сохраняем данные пользователя в localStorage для быстрого доступа
+          localStorage.setItem("user", JSON.stringify(data.data.user));
+        }
+        
+        // Вызываем колбэк onRegister
+        onRegister(name, email, password);
+      } else {
+        // Ошибка регистрации
+        if (data.errors) {
+          // Ошибки валидации от сервера
+          setErrors(data.errors);
+        } else {
+          setErrors({ 
+            submit: data.message || "Произошла ошибка при регистрации" 
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Ошибка при регистрации:", error);
+      setErrors({ 
+        submit: "Ошибка сети. Проверьте подключение к интернету." 
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -85,7 +159,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
       <div className="w-full max-w-md space-y-6">
         {/* Logo */}
         <div className="text-center space-y-2">
-          <h1 className="text-4xl text-blue-600">Решим</h1>
+          <h1 className="text-4xl text-blue-600">Delo</h1>
           <p className="text-gray-600">
             Создайте аккаунт и начните работать
           </p>
@@ -119,6 +193,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                     }
                   }}
                   className={errors.name ? "border-red-500" : ""}
+                  disabled={isLoading}
                 />
                 {errors.name && (
                   <p className="text-sm text-red-500">{errors.name}</p>
@@ -142,6 +217,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                     }
                   }}
                   className={errors.email ? "border-red-500" : ""}
+                  disabled={isLoading}
                 />
                 {errors.email && (
                   <p className="text-sm text-red-500">{errors.email}</p>
@@ -166,11 +242,13 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                       }
                     }}
                     className={errors.password ? "border-red-500 pr-10" : "pr-10"}
+                    disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    disabled={isLoading}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -207,11 +285,13 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                       }
                     }}
                     className={errors.confirmPassword ? "border-red-500 pr-10" : "pr-10"}
+                    disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    disabled={isLoading}
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -238,6 +318,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                       }
                     }}
                     className="mt-1"
+                    disabled={isLoading}
                   />
                   <label
                     htmlFor="terms"
@@ -262,10 +343,16 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
               <Button
                 type="submit"
                 className="w-full bg-blue-600 hover:bg-blue-700"
+                disabled={isLoading}
               >
                 <UserPlus className="h-4 w-4 mr-2" />
-                Зарегистрироваться
+                {isLoading ? "Регистрация..." : "Зарегистрироваться"}
               </Button>
+
+              {/* Submit Error */}
+              {errors.submit && (
+                <p className="text-sm text-red-500 text-center">{errors.submit}</p>
+              )}
             </form>
 
             {/* Divider */}
@@ -287,6 +374,7 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
                   variant="link"
                   className="text-blue-600 p-0 h-auto"
                   onClick={onGoToLogin}
+                  disabled={isLoading}
                 >
                   Войдите
                 </Button>

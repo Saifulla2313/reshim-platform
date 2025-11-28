@@ -1,14 +1,9 @@
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
-import { offersApi } from "@/lib/api";
-import * as chatApi from "@/lib/api/chat";
-import type { Offer } from "@/lib/api/types";
-import type { PosterOffer } from "@/lib/api/offers";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
   ArrowLeft,
   Star,
@@ -22,20 +17,41 @@ import {
   User,
   Loader2
 } from "lucide-react";
+import { useAuthFetchWithBase } from "@/hooks/useAuthFetchWithBase";
 
-interface TaskerOffer {
+
+// Типы для API ответа
+interface Offer {
   id: string;
-  task_id: string;
-  task_title: string;
-  task_category: string;
-  task_location: string;
-  task_deadline: string;
-  poster_name: string;
-  poster_avatar?: string;
-  proposed_price: number;
-  message: string;
+  task: {
+    id: string;
+    title: string;
+    category: string;
+    location: string;
+    deadline: string;
+    author: {
+      id: string;
+      name: string;
+      avatar?: string;
+    };
+  };
+  myPrice: number;
+  myDescription: string;
   status: "pending" | "accepted" | "rejected";
-  created_at: string;
+  createdAt: string;
+}
+
+interface OffersResponse {
+  success: boolean;
+  data: {
+    offers: Offer[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
 }
 
 interface MyOffersProps {
@@ -44,53 +60,64 @@ interface MyOffersProps {
   onTaskClick: (taskId: string) => void;
 }
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
 export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
-  const router = useRouter();
-  const [taskerOffers, setTaskerOffers] = useState<TaskerOffer[]>([]);
-  const [posterOffers, setPosterOffers] = useState<PosterOffer[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [acceptingOffer, setAcceptingOffer] = useState<string | null>(null);
-  const [startingChat, setStartingChat] = useState<string | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1
+  });
+
+  const authFetch = useAuthFetchWithBase();
+
+  // Загрузка откликов с сервера
+  const fetchOffers = async (page: number = 1, statusFilter: string = "all") => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: "10",
+        ...(statusFilter !== "all" && { status: statusFilter })
+      });
+
+      const response = await authFetch(`/offers/my?${params}`);
+
+      if (!response.ok) {
+        throw new Error(`Ошибка загрузки откликов: ${response.status}`);
+      }
+
+      const data: OffersResponse = await response.json();
+      
+      if (data.success) {
+        setOffers(data.data.offers);
+        setPagination(data.data.pagination);
+      } else {
+        throw new Error("Не удалось загрузить отклики");
+      }
+    } catch (err) {
+      console.error("Ошибка при загрузке откликов:", err);
+      // 401 ошибка уже обработана в authFetch, показываем другие ошибки
+      if (err.message !== 'Требуется авторизация') {
+        setError(err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const loadOffers = async () => {
-      try {
-        setIsLoading(true);
-        
-        if (userRole === "tasker") {
-          const data = await offersApi.getMyOffers();
-          const offers = data.offers || [];
-          
-          const mappedOffers: TaskerOffer[] = offers.map((offer: any) => ({
-            id: offer.id,
-            task_id: offer.task_id,
-            task_title: offer.task_title || "Задача",
-            task_category: offer.task_category || "",
-            task_location: offer.task_location || "",
-            task_deadline: offer.task_deadline || offer.created_at,
-            poster_name: offer.task_author_name || "Заказчик",
-            proposed_price: offer.proposed_price || offer.price,
-            message: offer.message || offer.description,
-            status: offer.status as any,
-            created_at: offer.created_at,
-          }));
-          
-          setTaskerOffers(mappedOffers);
-        } else {
-          const data = await offersApi.getOffersForMyTasks();
-          setPosterOffers(data.offers || []);
-        }
-      } catch (error) {
-        console.error("Ошибка загрузки откликов:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    fetchOffers(1, filter);
+  }, [filter]);
 
-    loadOffers();
-  }, [userRole]);
-
-  const getOfferStatusBadge = (status: string) => {
+  const getOfferStatusBadge = (status: Offer["status"]) => {
     switch (status) {
       case "pending":
         return (
@@ -113,8 +140,6 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
             Отклонен
           </Badge>
         );
-      default:
-        return null;
     }
   };
 
@@ -129,263 +154,44 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
     return `${diffDays} дн. назад`;
   };
 
-  const handleAcceptOffer = async (offerId: string) => {
-    try {
-      setAcceptingOffer(offerId);
-      await offersApi.acceptOffer(offerId);
-      setPosterOffers(prev => prev.map(o => ({
-        ...o,
-        status: o.id === offerId ? "accepted" : (o.status === "pending" ? "rejected" : o.status)
-      })));
-    } catch (error: any) {
-      console.error("Ошибка принятия отклика:", error);
-      alert(error.error || "Ошибка принятия отклика");
-    } finally {
-      setAcceptingOffer(null);
-    }
+  const getStatusCount = (status: Offer["status"]) => {
+    return offers.filter(offer => offer.status === status).length;
   };
 
-  const handleStartChat = async (taskId: string, taskerId: string) => {
-    try {
-      setStartingChat(taskerId);
-      await chatApi.startConversation(taskId, taskerId);
-      router.push("/messages");
-    } catch (error) {
-      console.error("Ошибка начала чата:", error);
-      alert("Не удалось начать чат");
-    } finally {
-      setStartingChat(null);
-    }
-  };
-
-  const TaskerOffersView = () => {
-    const [filter, setFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
-    
-    const filteredOffers = taskerOffers.filter(offer => 
-      filter === "all" ? true : offer.status === filter
-    );
-
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Tabs value={filter} onValueChange={(value: any) => setFilter(value)} className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="all">Все ({taskerOffers.length})</TabsTrigger>
-              <TabsTrigger value="pending">
-                Ожидают ({taskerOffers.filter(o => o.status === "pending").length})
-              </TabsTrigger>
-              <TabsTrigger value="accepted">
-                Принятые ({taskerOffers.filter(o => o.status === "accepted").length})
-              </TabsTrigger>
-              <TabsTrigger value="rejected">
-                Отклонённые ({taskerOffers.filter(o => o.status === "rejected").length})
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+  // Скелетон для загрузки
+  const OfferSkeleton = () => (
+    <Card className="p-5 animate-pulse">
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 space-y-2">
+            <div className="h-6 bg-gray-200 rounded w-3/4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+          </div>
+          <div className="h-6 bg-gray-200 rounded w-20"></div>
         </div>
-
-        {filteredOffers.length === 0 ? (
-          <Card className="p-8 text-center">
-            <p className="text-gray-500">Нет откликов</p>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {filteredOffers.map((offer) => (
-              <Card key={offer.id} className="p-5 hover:shadow-lg transition-shadow">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <h3 
-                        className="text-lg mb-1 cursor-pointer hover:text-blue-600"
-                        onClick={() => onTaskClick(offer.task_id)}
-                      >
-                        {offer.task_title}
-                      </h3>
-                      {offer.task_category && (
-                        <Badge variant="outline" className="text-xs">
-                          {offer.task_category}
-                        </Badge>
-                      )}
-                    </div>
-                    {getOfferStatusBadge(offer.status)}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-                    {offer.task_location && (
-                      <div className="flex items-center gap-1">
-                        <MapPin className="h-4 w-4" />
-                        <span>{offer.task_location}</span>
-                      </div>
-                    )}
-                    {offer.task_deadline && (
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-4 w-4" />
-                        <span>
-                          {new Date(offer.task_deadline).toLocaleDateString("ru-RU", {
-                            day: "numeric",
-                            month: "short"
-                          })}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-1">
-                      <User className="h-4 w-4" />
-                      <span>{offer.poster_name}</span>
-                    </div>
-                  </div>
-
-                  <div className="bg-blue-50 rounded-lg p-3 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-600">Ваше предложение:</span>
-                      <span className="text-lg text-blue-600">₽{offer.proposed_price.toLocaleString()}</span>
-                    </div>
-                    <p className="text-sm text-gray-700">{offer.message}</p>
-                  </div>
-
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">{formatDate(offer.created_at)}</span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onTaskClick(offer.task_id)}
-                    >
-                      <MessageCircle className="h-4 w-4 mr-1" />
-                      Открыть задачу
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const PosterOffersView = () => {
-    const offersByTask = posterOffers.reduce((acc, offer) => {
-      const key = offer.task_title || offer.task_id;
-      if (!acc[key]) {
-        acc[key] = { taskId: offer.task_id, offers: [] };
-      }
-      acc[key].offers.push(offer);
-      return acc;
-    }, {} as Record<string, { taskId: string; offers: PosterOffer[] }>);
-
-    return (
-      <div className="space-y-6">
-        {Object.entries(offersByTask).map(([taskTitle, { taskId, offers }]) => (
-          <div key={taskId} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 
-                className="text-lg cursor-pointer hover:text-blue-600"
-                onClick={() => onTaskClick(taskId)}
-              >
-                {taskTitle}
-              </h3>
-              <Badge variant="outline">{offers.length} откликов</Badge>
+        <div className="flex flex-wrap items-center gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-1">
+              <div className="h-4 w-4 bg-gray-200 rounded"></div>
+              <div className="h-3 bg-gray-200 rounded w-16"></div>
             </div>
-
-            <div className="space-y-3">
-              {offers.map((offer) => (
-                <Card key={offer.id} className="p-5">
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-3 flex-1">
-                        <Avatar className="h-14 w-14">
-                          <AvatarImage src={offer.tasker_avatar} />
-                          <AvatarFallback className="bg-blue-100 text-blue-600">
-                            <User className="h-7 w-7" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <h4 className="font-medium mb-1">{offer.tasker_name}</h4>
-                          <div className="flex items-center gap-3 text-sm text-gray-600">
-                            <div className="flex items-center gap-1">
-                              <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                              <span>{(offer.tasker_rating || 0).toFixed(1)}</span>
-                            </div>
-                            <span>•</span>
-                            <span>{offer.tasker_reviews_count || 0} отзывов</span>
-                            <span>•</span>
-                            <span>{offer.tasker_completed_tasks || 0} задач</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="flex items-center gap-1 text-blue-600">
-                          <DollarSign className="h-4 w-4" />
-                          <span className="text-xl">₽{offer.proposed_price.toLocaleString()}</span>
-                        </div>
-                        {offer.estimated_time && (
-                          <span className="text-xs text-gray-500">{offer.estimated_time}</span>
-                        )}
-                        {offer.status === "accepted" && (
-                          <Badge className="bg-green-100 text-green-700 mt-1">Принят</Badge>
-                        )}
-                        {offer.status === "rejected" && (
-                          <Badge className="bg-gray-100 text-gray-700 mt-1">Отклонён</Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    <p className="text-gray-700">{offer.message}</p>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">{formatDate(offer.created_at)}</span>
-                      {offer.status === "pending" && (
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleStartChat(offer.task_id, offer.tasker_id)}
-                            disabled={startingChat === offer.tasker_id}
-                          >
-                            <MessageCircle className="h-4 w-4 mr-1" />
-                            {startingChat === offer.tasker_id ? "..." : "Написать"}
-                          </Button>
-                          <Button
-                            size="sm"
-                            className="bg-blue-600 hover:bg-blue-700"
-                            onClick={() => handleAcceptOffer(offer.id)}
-                            disabled={acceptingOffer === offer.id}
-                          >
-                            {acceptingOffer === offer.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                            ) : (
-                              <CheckCircle className="h-4 w-4 mr-1" />
-                            )}
-                            Назначить исполнителем
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {posterOffers.length === 0 && (
-          <Card className="p-8 text-center">
-            <p className="text-gray-500">Пока нет откликов на ваши задачи</p>
-          </Card>
-        )}
+          ))}
+        </div>
+        <div className="bg-gray-100 rounded-lg p-3 space-y-2">
+          <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+          <div className="h-3 bg-gray-200 rounded w-full"></div>
+        </div>
+        <div className="flex items-center justify-between">
+          <div className="h-3 bg-gray-200 rounded w-16"></div>
+          <div className="h-8 bg-gray-200 rounded w-32"></div>
+        </div>
       </div>
-    );
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-      </div>
-    );
-  }
+    </Card>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
@@ -393,21 +199,190 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-xl">
-                {userRole === "tasker" ? "Мои отклики" : "Отклики на мои задачи"}
-              </h1>
+              <h1 className="text-xl">Мои отклики</h1>
               <p className="text-sm text-gray-600">
-                {userRole === "tasker"
-                  ? `${taskerOffers.length} откликов на задачи`
-                  : `${posterOffers.length} откликов от исполнителей`}
+                {loading ? "Загрузка..." : `${pagination.total} откликов`}
               </p>
             </div>
           </div>
         </div>
       </header>
 
+      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        {userRole === "tasker" ? <TaskerOffersView /> : <PosterOffersView />}
+        {error && (
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-600 text-center">{error}</p>
+            <div className="flex justify-center mt-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => fetchOffers(1, filter)}
+              >
+                Попробовать снова
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {/* Фильтры */}
+          <div className="flex items-center gap-2">
+            <Tabs value={filter} onValueChange={(value: any) => setFilter(value)} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="all">Все ({pagination.total})</TabsTrigger>
+                <TabsTrigger value="pending">
+                  Ожидают ({loading ? "..." : getStatusCount("pending")})
+                </TabsTrigger>
+                <TabsTrigger value="accepted">
+                  Принятые ({loading ? "..." : getStatusCount("accepted")})
+                </TabsTrigger>
+                <TabsTrigger value="rejected">
+                  Отклонённые ({loading ? "..." : getStatusCount("rejected")})
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          {/* Список откликов */}
+          {loading ? (
+            // Скелетоны при загрузке
+            Array.from({ length: 3 }).map((_, index) => (
+              <OfferSkeleton key={index} />
+            ))
+          ) : offers.length === 0 ? (
+            <Card className="p-8 text-center">
+              <p className="text-gray-500">
+                {filter === "all" 
+                  ? "У вас пока нет откликов" 
+                  : `Нет откликов со статусом "${filter}"`}
+              </p>
+              <Button 
+                variant="outline" 
+                className="mt-4"
+                onClick={() => fetchOffers(1, filter)}
+              >
+                Обновить
+              </Button>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {offers.map((offer) => (
+                <Card key={offer.id} className="p-5 hover:shadow-lg transition-shadow">
+                  <div className="space-y-3">
+                    {/* Header */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <h3 
+                          className="text-lg mb-1 cursor-pointer hover:text-blue-600"
+                          onClick={() => onTaskClick(offer.task.id)}
+                        >
+                          {offer.task.title}
+                        </h3>
+                        <Badge variant="outline" className="text-xs">
+                          {offer.task.category}
+                        </Badge>
+                      </div>
+                      {getOfferStatusBadge(offer.status)}
+                    </div>
+
+                    {/* Информация о задаче */}
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-4 w-4" />
+                        <span>{offer.task.location}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-4 w-4" />
+                        <span>
+                          {new Date(offer.task.deadline).toLocaleDateString("ru-RU", {
+                            day: "numeric",
+                            month: "short"
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <User className="h-4 w-4" />
+                        <span>{offer.task.author.name}</span>
+                      </div>
+                    </div>
+
+                    {/* Ваше предложение */}
+                    <div className="bg-blue-50 rounded-lg p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600">Ваше предложение:</span>
+                        <span className="text-lg text-blue-600">₽{offer.myPrice.toLocaleString()}</span>
+                      </div>
+                      {offer.myDescription && (
+                        <p className="text-sm text-gray-700">{offer.myDescription}</p>
+                      )}
+                    </div>
+
+                    {/* Footer */}
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-500">{formatDate(offer.createdAt)}</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onTaskClick(offer.task.id)}
+                      >
+                        <MessageCircle className="h-4 w-4 mr-1" />
+                        Открыть задачу
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {/* Пагинация */}
+          {!loading && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-8">
+              <Button
+                variant="outline"
+                onClick={() => fetchOffers(pagination.page - 1, filter)}
+                disabled={pagination.page === 1}
+              >
+                Назад
+              </Button>
+              
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                  let pageNum;
+                  if (pagination.totalPages <= 5) {
+                    pageNum = i + 1;
+                  } else if (pagination.page <= 3) {
+                    pageNum = i + 1;
+                  } else if (pagination.page >= pagination.totalPages - 2) {
+                    pageNum = pagination.totalPages - 4 + i;
+                  } else {
+                    pageNum = pagination.page - 2 + i;
+                  }
+                  
+                  return (
+                    <Button
+                      key={pageNum}
+                      variant={pagination.page === pageNum ? "default" : "outline"}
+                      className={pagination.page === pageNum ? "bg-blue-600 hover:bg-blue-700" : ""}
+                      onClick={() => fetchOffers(pageNum, filter)}
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              <Button
+                variant="outline"
+                onClick={() => fetchOffers(pagination.page + 1, filter)}
+                disabled={pagination.page === pagination.totalPages}
+              >
+                Вперед
+              </Button>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );

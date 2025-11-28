@@ -1,22 +1,45 @@
 import { useState } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Eye, EyeOff, LogIn } from "lucide-react";
-
 interface LoginProps {
   onLogin: (email: string, password: string) => void;
   onGoToRegister: () => void;
 }
 
+interface LoginResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      avatar: string;
+      rating: number;
+      reviewsCount: number;
+      completedTasks: number;
+    };
+    accessToken: string;
+    refreshToken:string;
+    expiresIn: number;
+  };
+}
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
 export function Login({ onLogin, onGoToRegister }: LoginProps) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("mgmdvgg@mail.ru");
+  const [password, setPassword] = useState("gamzatgamzat");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(false);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -35,10 +58,74 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      onLogin(email, password);
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+    setErrors({});
+
+    try {
+      const response = await fetch(`${BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          rememberMe,
+        }),
+      });
+
+      const data: LoginResponse = await response.json();
+
+      if (response.ok && data.success) {
+        // Успешный вход
+        if (data.data) {
+          // Сохраняем токен в куки
+          // if (rememberMe) {
+            // Запоминаем на 30 дней
+            Cookies.set('access', data.data.accessToken, { 
+              expires: 30,
+              path: '/',
+              sameSite: 'strict'
+            });
+            Cookies.set('refresh', data.data.refreshToken, { 
+              expires: 30,
+              path: '/',
+              sameSite: 'strict'
+            });
+          // } else {
+          //   // Сессионная кука (удалится при закрытии браузера)
+          //   Cookies.set('authToken', data.data.accessToken, {
+          //     path: '/',
+          //     sameSite: 'strict'
+          //   });
+          // }
+          
+          // Также сохраняем пользователя в localStorage для быстрого доступа
+          localStorage.setItem("user", JSON.stringify(data.data.user));
+        }
+        
+        // Вызываем колбэк onLogin
+        onLogin(email, password);
+      } else {
+        // Ошибка аутентификации
+        setErrors({ 
+          submit: data.message || "Произошла ошибка при входе" 
+        });
+      }
+    } catch (error) {
+      console.error("Ошибка при входе:", error);
+      setErrors({ 
+        submit: "Ошибка сети. Проверьте подключение к интернету." 
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -47,7 +134,7 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
       <div className="w-full max-w-md space-y-6">
         {/* Logo */}
         <div className="text-center space-y-2">
-          <h1 className="text-4xl text-blue-600">Решим</h1>
+          <h1 className="text-4xl text-blue-600">Delo</h1>
           <p className="text-gray-600">
             Платформа для публикации задач и поиска работы
           </p>
@@ -79,6 +166,7 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
                     }
                   }}
                   className={errors.email ? "border-red-500" : ""}
+                  disabled={isLoading}
                 />
                 {errors.email && (
                   <p className="text-sm text-red-500">{errors.email}</p>
@@ -101,11 +189,13 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
                       }
                     }}
                     className={errors.password ? "border-red-500 pr-10" : "pr-10"}
+                    disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    disabled={isLoading}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -126,6 +216,7 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
                     id="remember"
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+                    disabled={isLoading}
                   />
                   <label
                     htmlFor="remember"
@@ -138,6 +229,7 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
                   type="button"
                   variant="link"
                   className="text-sm text-blue-600 p-0 h-auto"
+                  disabled={isLoading}
                 >
                   Забыли пароль?
                 </Button>
@@ -147,10 +239,16 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
               <Button
                 type="submit"
                 className="w-full bg-blue-600 hover:bg-blue-700"
+                disabled={isLoading}
               >
                 <LogIn className="h-4 w-4 mr-2" />
-                Войти
+                {isLoading ? "Вход..." : "Войти"}
               </Button>
+
+              {/* Submit Error */}
+              {errors.submit && (
+                <p className="text-sm text-red-500 text-center">{errors.submit}</p>
+              )}
             </form>
 
             {/* Divider */}
@@ -172,6 +270,7 @@ export function Login({ onLogin, onGoToRegister }: LoginProps) {
                   variant="link"
                   className="text-blue-600 p-0 h-auto"
                   onClick={onGoToRegister}
+                  disabled={isLoading}
                 >
                   Зарегистрируйтесь
                 </Button>
