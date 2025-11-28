@@ -1,4 +1,6 @@
-# Reshim API Documentation
+# DELO API Documentation
+
+**Платформа маркетплейса задач и услуг**
 
 **Base URL:** `http://localhost:8000/api/v1`  
 **Swagger UI:** `http://localhost:8000/api/docs`
@@ -373,4 +375,44 @@ Paginated responses include:
 
 ---
 
-**Total Endpoints: 37**
+### 10. My Tasks (1 endpoint)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/tasks/my-tasks` | Yes | Get current user's tasks |
+
+Response:
+```json
+{
+  "success": true,
+  "data": {
+    "tasks": [
+      {
+        "id": "uuid",
+        "title": "...",
+        "description": "...",
+        "status": "active",
+        "budget_type": "fixed",
+        "budget_min": 10000,
+        "budget_max": 50000,
+        "deadline": "2025-12-31",
+        "location": "Москва",
+        "created_at": "...",
+        "category_id": "uuid",
+        "category_name": "IT и разработка",
+        "offers_count": 5
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 5,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+---
+
+**Total Endpoints: 38**
