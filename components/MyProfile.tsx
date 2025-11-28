@@ -192,45 +192,51 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps
   };
 
   // Загрузка отзывов о пользователе
-  const fetchMyReviews = async () => {
+  const fetchMyReviews = async (currentUserId: string) => {
     const token = getAuthToken();
-    if (!token) return;
+    if (!token || !currentUserId) return;
 
     try {
-      // Здесь нужно заменить на ваш реальный endpoint для получения отзывов
-      const response = await authFetch(`${BASE_URL}/reviews/my-reviews`, {
+      const response = await authFetch(`/reviews/user/${currentUserId}`, {
         method: "GET",
       });
 
       if (response.ok) {
-        const data: ReviewsResponse = await response.json();
-        if (data.success) {
-          setMyReviews(data.data);
+        const data = await response.json();
+        if (data.success && data.data?.reviews) {
+          setMyReviews(data.data.reviews);
         }
       }
     } catch (err) {
       console.error("Ошибка при загрузке отзывов:", err);
     }
   };
-  const getUserId = async () => {
-    const myId = await localStorage.getItem('user')
-    // console.log(JSON.parse(myId).id)
-    setUserId(JSON.parse(myId).id)
-  }
+
   // Загрузка всех данных при монтировании компонента
   useEffect(() => {
-     
     const loadData = async () => {
       setLoading(true);
       setError(null);
       
       try {
+        const userStr = localStorage.getItem('user');
+        let currentUserId = '';
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            currentUserId = user.id || '';
+            setUserId(currentUserId);
+          } catch (e) {
+            console.error("Error parsing user from localStorage:", e);
+          }
+        }
+
+        await fetchUserData();
+        
         await Promise.all([
-          getUserId(),
-          fetchUserData(),
-          // fetchMyTasks(),
-          // fetchMyOffers(),
-          // fetchMyReviews()
+          fetchMyTasks(),
+          fetchMyOffers(),
+          fetchMyReviews(currentUserId)
         ]);
       } catch (err) {
         console.error("Ошибка при загрузке данных:", err);

@@ -113,6 +113,15 @@ Swagger documentation is available at `/api/docs` on the backend (port 8000). JS
 - `GET /` - List all categories
 
 ## Recent Changes (Nov 2025)
+- **Complete Frontend-Backend Integration** (Nov 28)
+  - All components now use correct API endpoints with proper authentication
+  - **TaskDetail.tsx**: Fixed endpoint, added offer submission API with auth
+  - **EditProfile.tsx**: Profile loading/saving, avatar upload via presigned URLs
+  - **Onboarding components**: API call to complete-onboarding endpoint
+  - **MyProfile.tsx**: Fixed reviews endpoint, enabled all data loading
+  - **ReviewForm.tsx**: Added API for creating reviews
+  - **UserProfile.tsx**: Dynamic user profile loading with reviews and stats
+  - **MessagesPanel.tsx**: Chat conversations with unread count badge
 - **Imported new frontend from delo-site repository** (Nov 28)
   - New branding: DELO - платформа, где решаются дела
   - Updated landing page with modern design

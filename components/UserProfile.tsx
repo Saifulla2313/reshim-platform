@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -13,8 +14,11 @@ import {
   MapPin,
   User,
   Award,
-  Briefcase
+  Briefcase,
+  Loader2
 } from "lucide-react";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 interface Review {
   id: string;
@@ -131,7 +135,89 @@ interface UserProfileProps {
 }
 
 export function UserProfile({ userId, onBack }: UserProfileProps) {
-  const [profile] = useState<UserProfileData>(mockUserProfile);
+  const [profile, setProfile] = useState<UserProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const token = Cookies.get('access');
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const [userResponse, reviewsResponse] = await Promise.all([
+          fetch(`${BASE_URL}/users/${userId}`, { headers }),
+          fetch(`${BASE_URL}/reviews/user/${userId}`, { headers })
+        ]);
+
+        if (!userResponse.ok) {
+          throw new Error(`Ошибка загрузки: ${userResponse.status}`);
+        }
+
+        const userData = await userResponse.json();
+        const reviewsData = reviewsResponse.ok ? await reviewsResponse.json() : null;
+
+        if (userData.success && userData.data) {
+          const reviews = reviewsData?.success ? reviewsData.data.reviews || [] : [];
+          const stats = reviewsData?.success ? reviewsData.data.stats : null;
+          
+          const ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          reviews.forEach((review: Review) => {
+            if (review.rating >= 1 && review.rating <= 5) {
+              ratingDistribution[review.rating as 1|2|3|4|5]++;
+            }
+          });
+
+          setProfile({
+            userId: userData.data.id,
+            name: userData.data.name,
+            avatar: userData.data.avatar_url,
+            bio: userData.data.bio,
+            rating: stats?.averageRating || userData.data.rating || 0,
+            reviewsCount: stats?.totalReviews || reviews.length,
+            stats: {
+              completedTasks: userData.data.completed_tasks || 0,
+              activeTasksAsPoster: 0,
+              activeTasksAsTasker: 0,
+              memberSince: userData.data.created_at,
+              location: userData.data.location || "",
+              responseTime: "в течение часа"
+            },
+            reviews: reviews.map((r: any) => ({
+              id: r.id,
+              authorId: r.reviewer_id,
+              authorName: r.reviewer_name,
+              authorAvatar: r.reviewer_avatar,
+              rating: r.rating,
+              comment: r.comment,
+              taskTitle: r.task_title,
+              createdAt: r.created_at
+            })),
+            ratingDistribution
+          });
+        } else {
+          throw new Error("Пользователь не найден");
+        }
+      } catch (err) {
+        console.error("Ошибка загрузки профиля:", err);
+        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (userId) {
+      fetchUserProfile();
+    }
+  }, [userId]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -143,6 +229,7 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
   };
 
   const getMemberDuration = () => {
+    if (!profile) return "";
     const memberDate = new Date(profile.stats.memberSince);
     const now = new Date();
     const months = Math.floor(
@@ -155,6 +242,43 @@ export function UserProfile({ userId, onBack }: UserProfileProps) {
     }
     return `${months} ${months === 1 ? "месяц" : months < 5 ? "месяца" : "месяцев"} на платформе`;
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-600">Загрузка профиля...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="h-5 w-5 mr-2" />
+              Назад
+            </Button>
+          </div>
+        </header>
+        <main className="max-w-4xl mx-auto px-4 py-6">
+          <Card className="p-6 text-center">
+            <div className="text-red-600 mb-4">
+              <p className="text-lg font-medium">Ошибка загрузки</p>
+              <p className="text-sm mt-2">{error || "Пользователь не найден"}</p>
+            </div>
+            <Button onClick={onBack} variant="outline">
+              Вернуться назад
+            </Button>
+          </Card>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">

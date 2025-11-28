@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -28,6 +29,8 @@ import {
   User,
   Loader2
 } from "lucide-react";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 interface TaskDetailData {
   id: string;
@@ -97,7 +100,15 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
         setLoading(true);
         setError(null);
         
-        const response = await fetch(`/api/tasks/${taskId}`);
+        const token = Cookies.get('access');
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        const response = await fetch(`${BASE_URL}/tasks/${taskId}`, { headers });
         
         if (!response.ok) {
           throw new Error(`Ошибка загрузки: ${response.status}`);
@@ -113,8 +124,6 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
       } catch (err) {
         console.error("Ошибка загрузки задачи:", err);
         setError(err instanceof Error ? err.message : "Произошла ошибка при загрузке");
-        // В случае ошибки используем моковые данные для демонстрации
-        setTask(mockTaskDetail);
       } finally {
         setLoading(false);
       }
@@ -167,37 +176,53 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
       .slice(0, 2);
   };
 
+  const [submittingOffer, setSubmittingOffer] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+  const [offerSuccess, setOfferSuccess] = useState(false);
+
   const handleSubmitOffer = async () => {
     try {
-      // Здесь будет логика отправки отклика на бэкенд
-      console.log("Submitting offer:", { 
-        taskId, 
-        price: offerPrice, 
-        description: offerDescription, 
-        time: offerTime 
+      setSubmittingOffer(true);
+      setOfferError(null);
+      
+      const token = Cookies.get('access');
+      if (!token) {
+        setOfferError("Требуется авторизация");
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/tasks/${taskId}/offers`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          price: parseInt(offerPrice),
+          description: offerDescription,
+          estimated_time: offerTime
+        })
       });
-      
-      // Пример отправки на бэкенд:
-      // const response = await fetch(`/api/tasks/${taskId}/offers`, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify({
-      //     price: parseInt(offerPrice),
-      //     description: offerDescription,
-      //     estimatedTime: offerTime
-      //   })
-      // });
-      
-      setIsOfferDialogOpen(false);
-      setOfferPrice("");
-      setOfferDescription("");
-      setOfferTime("");
-      
-      // Можно добавить уведомление об успешной отправке
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setOfferSuccess(true);
+        setIsOfferDialogOpen(false);
+        setOfferPrice("");
+        setOfferDescription("");
+        setOfferTime("");
+        if (task) {
+          setTask({ ...task, offersCount: task.offersCount + 1 });
+        }
+      } else {
+        setOfferError(data.message || "Не удалось отправить отклик");
+      }
     } catch (err) {
       console.error("Ошибка при отправке отклика:", err);
+      setOfferError("Ошибка сети. Попробуйте позже.");
+    } finally {
+      setSubmittingOffer(false);
     }
   };
 

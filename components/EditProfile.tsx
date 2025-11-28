@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { ArrowLeft, User, Upload, Save } from "lucide-react";
+import { ArrowLeft, User, Upload, Save, Loader2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -13,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 interface EditProfileData {
   name: string;
@@ -31,16 +34,59 @@ interface EditProfileProps {
 
 export function EditProfile({ onBack, onSave }: EditProfileProps) {
   const [formData, setFormData] = useState<EditProfileData>({
-    name: "Дмитрий Иванов",
-    bio: "Профессиональный мастер по сборке мебели. Работаю более 5 лет.",
-    location: "Москва",
-    phone: "+7 (999) 123-45-67",
-    email: "dmitry.ivanov@example.com",
+    name: "",
+    bio: "",
+    location: "",
+    phone: "",
+    email: "",
     role: "both",
     avatar: undefined
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const token = Cookies.get('access');
+        if (!token) {
+          onBack();
+          return;
+        }
+
+        const response = await fetch(`${BASE_URL}/auth/me`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            setFormData({
+              name: data.data.name || "",
+              bio: data.data.bio || "",
+              location: data.data.location || "",
+              phone: data.data.phone || "",
+              email: data.data.email || "",
+              role: data.data.role || "both",
+              avatar: data.data.avatar_url || undefined,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Ошибка загрузки профиля:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [onBack]);
 
   const handleChange = (field: keyof EditProfileData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -85,17 +131,133 @@ export function EditProfile({ onBack, onSave }: EditProfileProps) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      onSave(formData);
+    if (!validateForm()) return;
+
+    try {
+      setSaving(true);
+      const token = Cookies.get('access');
+      if (!token) {
+        setErrors({ submit: "Требуется авторизация" });
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/users/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          bio: formData.bio,
+          location: formData.location,
+          phone: formData.phone,
+          role: formData.role,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        onSave(formData);
+      } else {
+        setErrors({ submit: data.message || "Не удалось сохранить профиль" });
+      }
+    } catch (err) {
+      console.error("Ошибка сохранения профиля:", err);
+      setErrors({ submit: "Ошибка сети. Попробуйте позже." });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleAvatarUpload = () => {
-    // Здесь будет логика загрузки аватара
-    alert("Функция загрузки фото будет доступна после подключения к серверу");
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
   };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrors({ avatar: "Выберите изображение" });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors({ avatar: "Размер файла не должен превышать 5MB" });
+      return;
+    }
+
+    try {
+      setUploadingAvatar(true);
+      setErrors({});
+      const token = Cookies.get('access');
+      if (!token) return;
+
+      const urlResponse = await fetch(`${BASE_URL}/storage/upload-url`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type,
+          folder: 'avatars',
+        }),
+      });
+
+      const urlData = await urlResponse.json();
+      if (!urlResponse.ok || !urlData.success) {
+        throw new Error(urlData.message || "Не удалось получить URL для загрузки");
+      }
+
+      await fetch(urlData.data.uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type,
+        },
+      });
+
+      const avatarResponse = await fetch(`${BASE_URL}/users/avatar`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          avatar_url: urlData.data.publicUrl,
+        }),
+      });
+
+      const avatarData = await avatarResponse.json();
+      if (avatarResponse.ok && avatarData.success) {
+        setFormData(prev => ({ ...prev, avatar: urlData.data.publicUrl }));
+      } else {
+        throw new Error(avatarData.message || "Не удалось обновить аватар");
+      }
+    } catch (err) {
+      console.error("Ошибка загрузки аватара:", err);
+      setErrors({ avatar: err instanceof Error ? err.message : "Ошибка загрузки" });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-600">Загрузка профиля...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -125,19 +287,39 @@ export function EditProfile({ onBack, onSave }: EditProfileProps) {
                   <User className="h-16 w-16" />
                 </AvatarFallback>
               </Avatar>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleAvatarUpload}
+                accept="image/*"
+                className="hidden"
+              />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleAvatarUpload}
+                onClick={handleAvatarClick}
+                disabled={uploadingAvatar}
               >
-                <Upload className="h-4 w-4 mr-2" />
-                Загрузить фото
+                {uploadingAvatar ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Загрузка...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Загрузить фото
+                  </>
+                )}
               </Button>
+              {errors.avatar && (
+                <p className="text-sm text-red-500">{errors.avatar}</p>
+              )}
               <p className="text-xs text-gray-500 text-center">
                 Рекомендуемый размер: 400x400px
                 <br />
-                Формат: JPG, PNG
+                Формат: JPG, PNG (до 5MB)
               </p>
             </div>
 
@@ -265,6 +447,11 @@ export function EditProfile({ onBack, onSave }: EditProfileProps) {
               </ul>
             </Card>
 
+            {/* Submit Error */}
+            {errors.submit && (
+              <p className="text-sm text-red-500 text-center">{errors.submit}</p>
+            )}
+
             {/* Actions */}
             <div className="flex gap-3 pt-4">
               <Button
@@ -272,15 +459,26 @@ export function EditProfile({ onBack, onSave }: EditProfileProps) {
                 variant="outline"
                 onClick={onBack}
                 className="flex-1"
+                disabled={saving}
               >
                 Отмена
               </Button>
               <Button
                 type="submit"
                 className="flex-1 bg-blue-600 hover:bg-blue-700"
+                disabled={saving || loading}
               >
-                <Save className="h-4 w-4 mr-2" />
-                Сохранить изменения
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Сохранение...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4 mr-2" />
+                    Сохранить изменения
+                  </>
+                )}
               </Button>
             </div>
           </Card>

@@ -1,11 +1,15 @@
 import { useState } from "react";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Textarea } from "./ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { ArrowLeft, Star, Send, User } from "lucide-react";
+import { ArrowLeft, Star, Send, User, Loader2 } from "lucide-react";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 interface ReviewFormProps {
+  taskId: string;
   taskTitle: string;
   revieweeId: string;
   revieweeName: string;
@@ -16,6 +20,7 @@ interface ReviewFormProps {
 }
 
 export function ReviewForm({
+  taskId,
   taskTitle,
   revieweeId,
   revieweeName,
@@ -28,6 +33,7 @@ export function ReviewForm({
   const [hoveredRating, setHoveredRating] = useState<number>(0);
   const [comment, setComment] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -45,9 +51,43 @@ export function ReviewForm({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
-    if (validateForm()) {
-      onSubmit(rating, comment);
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
+
+    try {
+      setSubmitting(true);
+      const token = Cookies.get('access');
+      if (!token) {
+        setErrors({ submit: "Требуется авторизация" });
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          task_id: taskId,
+          reviewee_id: revieweeId,
+          rating,
+          comment,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        onSubmit(rating, comment);
+      } else {
+        setErrors({ submit: data.message || "Не удалось отправить отзыв" });
+      }
+    } catch (err) {
+      console.error("Ошибка при отправке отзыва:", err);
+      setErrors({ submit: "Ошибка сети. Попробуйте позже." });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -166,6 +206,11 @@ export function ReviewForm({
             </ul>
           </Card>
 
+          {/* Submit Error */}
+          {errors.submit && (
+            <p className="text-sm text-red-500 text-center">{errors.submit}</p>
+          )}
+
           {/* Actions */}
           <div className="flex gap-3 pt-4">
             <Button
@@ -173,6 +218,7 @@ export function ReviewForm({
               variant="outline"
               onClick={onBack}
               className="flex-1"
+              disabled={submitting}
             >
               Отмена
             </Button>
@@ -180,9 +226,19 @@ export function ReviewForm({
               type="button"
               onClick={handleSubmit}
               className="flex-1 bg-blue-600 hover:bg-blue-700"
+              disabled={submitting}
             >
-              <Send className="mr-2 h-4 w-4" />
-              Опубликовать отзыв
+              {submitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Отправка...
+                </>
+              ) : (
+                <>
+                  <Send className="mr-2 h-4 w-4" />
+                  Опубликовать отзыв
+                </>
+              )}
             </Button>
           </div>
         </Card>
