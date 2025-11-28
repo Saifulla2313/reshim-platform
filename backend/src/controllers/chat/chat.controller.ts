@@ -2,6 +2,24 @@ import { Response, NextFunction } from 'express';
 import { chatService } from '../../services/chat/chat.service';
 import { sendSuccess } from '../../utils/response';
 import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
+import { ConversationWithDetails } from '../../types/chat/chat.types';
+
+function transformConversation(conv: ConversationWithDetails, userId: string) {
+  const isPoster = conv.poster_id === userId;
+  return {
+    id: conv.id,
+    task_id: conv.task_id,
+    task_title: conv.task_title,
+    other_user_id: isPoster ? conv.tasker_id : conv.poster_id,
+    other_user_name: isPoster ? conv.tasker_name : conv.poster_name,
+    other_user_avatar: isPoster ? conv.tasker_avatar : conv.poster_avatar,
+    last_message: conv.last_message?.content,
+    last_message_at: conv.last_message_at,
+    unread_count: conv.unread_count,
+    status: conv.status,
+    created_at: conv.created_at,
+  };
+}
 
 export class ChatController {
   async startConversation(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -12,7 +30,7 @@ export class ChatController {
 
       const conversation = await chatService.startConversation(taskId, taskerId, userId);
       
-      sendSuccess(res, conversation, 'Разговор создан', 201);
+      sendSuccess(res, transformConversation(conversation, userId), 'Разговор создан', 201);
     } catch (error) {
       next(error);
     }
@@ -25,7 +43,7 @@ export class ChatController {
 
       const conversation = await chatService.getConversation(conversationId, userId);
       
-      sendSuccess(res, conversation);
+      sendSuccess(res, transformConversation(conversation, userId));
     } catch (error) {
       next(error);
     }
@@ -39,7 +57,11 @@ export class ChatController {
 
       const result = await chatService.getUserConversations(userId, page, limit);
       
-      sendSuccess(res, result);
+      const transformedConversations = result.conversations.map(conv => 
+        transformConversation(conv, userId)
+      );
+      
+      sendSuccess(res, transformedConversations);
     } catch (error) {
       next(error);
     }

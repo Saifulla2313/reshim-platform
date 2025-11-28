@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -18,6 +20,8 @@ import {
   Loader2
 } from "lucide-react";
 import { useAuthFetchWithBase } from "@/hooks/useAuthFetchWithBase";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 
 // Типы для API ответа
@@ -60,9 +64,8 @@ interface MyOffersProps {
   onTaskClick: (taskId: string) => void;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
-
 export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
+  const router = useRouter();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +76,7 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
     total: 0,
     totalPages: 1
   });
+  const [startingChatForOffer, setStartingChatForOffer] = useState<string | null>(null);
 
   const authFetch = useAuthFetchWithBase();
 
@@ -104,9 +108,9 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
       }
     } catch (err) {
       console.error("Ошибка при загрузке откликов:", err);
-      // 401 ошибка уже обработана в authFetch, показываем другие ошибки
-      if (err.message !== 'Требуется авторизация') {
-        setError(err.message);
+      const errorMessage = err instanceof Error ? err.message : "Произошла ошибка";
+      if (errorMessage !== 'Требуется авторизация') {
+        setError(errorMessage);
       }
     } finally {
       setLoading(false);
@@ -116,6 +120,45 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
   useEffect(() => {
     fetchOffers(1, filter);
   }, [filter]);
+
+  const startChat = async (taskId: string, offerId: string) => {
+    const token = Cookies.get('access');
+    if (!token) return;
+
+    const userStr = localStorage.getItem('user');
+    if (!userStr) return;
+    
+    let currentUserId = '';
+    try {
+      const user = JSON.parse(userStr);
+      currentUserId = user.id;
+    } catch (e) {
+      return;
+    }
+
+    try {
+      setStartingChatForOffer(offerId);
+      const response = await fetch(`${BASE_URL}/chat/tasks/${taskId}/conversations`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskerId: currentUserId }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data?.id) {
+          router.push(`/messages/${data.data.id}`);
+        }
+      }
+    } catch (err) {
+      console.error("Ошибка начала диалога:", err);
+    } finally {
+      setStartingChatForOffer(null);
+    }
+  };
 
   const getOfferStatusBadge = (status: Offer["status"]) => {
     switch (status) {
@@ -321,14 +364,28 @@ export function MyOffers({ userRole, onBack, onTaskClick }: MyOffersProps) {
                     {/* Footer */}
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-gray-500">{formatDate(offer.createdAt)}</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onTaskClick(offer.task.id)}
-                      >
-                        <MessageCircle className="h-4 w-4 mr-1" />
-                        Открыть задачу
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startChat(offer.task.id, offer.id)}
+                          disabled={startingChatForOffer === offer.id}
+                        >
+                          {startingChatForOffer === offer.id ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                          ) : (
+                            <MessageCircle className="h-4 w-4 mr-1" />
+                          )}
+                          Написать
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onTaskClick(offer.task.id)}
+                        >
+                          Задача
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </Card>

@@ -97,11 +97,12 @@ interface MyProfileProps {
   onBack: () => void;
   onEditProfile: () => void;
   onTaskClick: (taskId: string) => void;
+  onGoToLogin?: () => void;
 }
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
-export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps) {
+export function MyProfile({ onBack, onEditProfile, onTaskClick, onGoToLogin }: MyProfileProps) {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [myTasks, setMyTasks] = useState<Task[]>([]);
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
@@ -372,13 +373,20 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick }: MyProfileProps
   }
 
   if (error) {
+    const isAuthError = error === "Требуется авторизация";
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-500 mb-4">{error}</p>
-          <Button onClick={handleRefresh} className="bg-blue-600 hover:bg-blue-700">
-            Попробовать снова
-          </Button>
+          {isAuthError && onGoToLogin ? (
+            <Button onClick={onGoToLogin} className="bg-blue-600 hover:bg-blue-700">
+              Войти
+            </Button>
+          ) : (
+            <Button onClick={handleRefresh} className="bg-blue-600 hover:bg-blue-700">
+              Попробовать снова
+            </Button>
+          )}
           <Button variant="outline" onClick={onBack} className="ml-2">
             Назад
           </Button>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Cookies from 'js-cookie';
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -85,6 +86,7 @@ interface TaskDetailProps {
 }
 
 export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
+  const router = useRouter();
   const [task, setTask] = useState<TaskDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +94,8 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
   const [offerPrice, setOfferPrice] = useState("");
   const [offerDescription, setOfferDescription] = useState("");
   const [offerTime, setOfferTime] = useState("");
+  const [hasOffer, setHasOffer] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
 
   // Загрузка данных задачи
   useEffect(() => {
@@ -129,10 +133,62 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
       }
     };
 
+    const checkExistingOffer = async () => {
+      const token = Cookies.get('access');
+      if (!token || !currentUserId) return;
+
+      try {
+        const response = await fetch(`${BASE_URL}/offers/my`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            const existingOffer = data.data.find((o: { task_id: string }) => o.task_id === taskId);
+            setHasOffer(!!existingOffer);
+          }
+        }
+      } catch (err) {
+        console.error("Ошибка проверки отклика:", err);
+      }
+    };
+
     if (taskId) {
       fetchTask();
+      checkExistingOffer();
     }
-  }, [taskId]);
+  }, [taskId, currentUserId]);
+
+  const startChat = async () => {
+    const token = Cookies.get('access');
+    if (!token || !task) return;
+
+    try {
+      setStartingChat(true);
+      const response = await fetch(`${BASE_URL}/chat/tasks/${taskId}/conversations`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskerId: currentUserId }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data?.id) {
+          router.push(`/messages/${data.data.id}`);
+        }
+      }
+    } catch (err) {
+      console.error("Ошибка начала диалога:", err);
+    } finally {
+      setStartingChat(false);
+    }
+  };
 
   const isAuthor = task?.posterId === currentUserId;
 
@@ -439,78 +495,100 @@ export function TaskDetail({ taskId, currentUserId, onBack }: TaskDetailProps) {
           </Card>
         )}
 
-        {/* Action Button for non-authors */}
+        {/* Action Buttons for non-authors */}
         {!isAuthor && task.status === "open" && (
           <div className="sticky bottom-6 z-10">
-            <Dialog open={isOfferDialogOpen} onOpenChange={setIsOfferDialogOpen}>
-              <DialogTrigger asChild>
+            {hasOffer || offerSuccess ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-center gap-2 text-green-600 bg-green-50 py-3 rounded-lg">
+                  <CheckCircle className="h-5 w-5" />
+                  <span className="font-medium">Вы уже откликнулись на эту задачу</span>
+                </div>
                 <Button
                   size="lg"
+                  onClick={startChat}
+                  disabled={startingChat}
                   className="w-full h-14 bg-blue-600 hover:bg-blue-700 shadow-lg"
                 >
-                  <Send className="mr-2 h-5 w-5" />
-                  Откликнуться на задачу
+                  {startingChat ? (
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  ) : (
+                    <MessageCircle className="mr-2 h-5 w-5" />
+                  )}
+                  Написать заказчику
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                  <DialogTitle>Отклик на задачу</DialogTitle>
-                  <DialogDescription>
-                    Предложите свою цену и расскажите, как вы выполните эту задачу
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <label className="text-sm">Ваша цена (₽)</label>
-                    <Input
-                      type="number"
-                      placeholder="1500"
-                      value={offerPrice}
-                      onChange={(e) => setOfferPrice(e.target.value)}
-                      min={task.budgetMin}
-                      max={task.budgetMax}
-                    />
-                    <p className="text-xs text-gray-500">
-                      Бюджет заказчика: ₽{task.budgetMin} - ₽{task.budgetMax}
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm">Время выполнения</label>
-                    <Input
-                      type="text"
-                      placeholder="например: 3-4 часа"
-                      value={offerTime}
-                      onChange={(e) => setOfferTime(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm">Комментарий</label>
-                    <Textarea
-                      placeholder="Расскажите о своём опыте и подходе к выполнению задачи..."
-                      value={offerDescription}
-                      onChange={(e) => setOfferDescription(e.target.value)}
-                      rows={5}
-                    />
-                  </div>
-                </div>
-                <div className="flex gap-3">
+              </div>
+            ) : (
+              <Dialog open={isOfferDialogOpen} onOpenChange={setIsOfferDialogOpen}>
+                <DialogTrigger asChild>
                   <Button
-                    variant="outline"
-                    onClick={() => setIsOfferDialogOpen(false)}
-                    className="flex-1"
+                    size="lg"
+                    className="w-full h-14 bg-blue-600 hover:bg-blue-700 shadow-lg"
                   >
-                    Отмена
+                    <Send className="mr-2 h-5 w-5" />
+                    Откликнуться на задачу
                   </Button>
-                  <Button
-                    onClick={handleSubmitOffer}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700"
-                    disabled={!offerPrice || !offerDescription}
-                  >
-                    Отправить отклик
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[500px]">
+                  <DialogHeader>
+                    <DialogTitle>Отклик на задачу</DialogTitle>
+                    <DialogDescription>
+                      Предложите свою цену и расскажите, как вы выполните эту задачу
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <label className="text-sm">Ваша цена (₽)</label>
+                      <Input
+                        type="number"
+                        placeholder="1500"
+                        value={offerPrice}
+                        onChange={(e) => setOfferPrice(e.target.value)}
+                        min={task.budgetMin}
+                        max={task.budgetMax}
+                      />
+                      <p className="text-xs text-gray-500">
+                        Бюджет заказчика: ₽{task.budgetMin} - ₽{task.budgetMax}
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm">Время выполнения</label>
+                      <Input
+                        type="text"
+                        placeholder="например: 3-4 часа"
+                        value={offerTime}
+                        onChange={(e) => setOfferTime(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm">Комментарий</label>
+                      <Textarea
+                        placeholder="Расскажите о своём опыте и подходе к выполнению задачи..."
+                        value={offerDescription}
+                        onChange={(e) => setOfferDescription(e.target.value)}
+                        rows={5}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsOfferDialogOpen(false)}
+                      className="flex-1"
+                    >
+                      Отмена
+                    </Button>
+                    <Button
+                      onClick={handleSubmitOffer}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700"
+                      disabled={!offerPrice || !offerDescription}
+                    >
+                      Отправить отклик
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
         )}
       </main>

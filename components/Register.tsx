@@ -21,9 +21,16 @@ interface RegisterResponse {
       name: string;
       email: string;
       role: string | null;
+      avatar?: string;
+      rating: number;
+      reviewsCount: number;
+      completedTasks: number;
+      hasCompletedOnboarding: boolean;
       createdAt: string;
     };
-    token: string;
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
   };
   errors?: Record<string, string>;
 }
@@ -104,8 +111,13 @@ export function Register({ onRegister, onGoToLogin }: RegisterProps) {
       if (response.status === 201 && data.success) {
         // Успешная регистрация
         if (data.data) {
-          // Сохраняем токен в куки (на 30 дней)
-          Cookies.set('authToken', data.data.token, { 
+          // Сохраняем токены в куки (на 30 дней)
+          Cookies.set('access', data.data.accessToken, { 
+            expires: 30,
+            path: '/',
+            sameSite: 'strict'
+          });
+          Cookies.set('refresh', data.data.refreshToken, { 
             expires: 30,
             path: '/',
             sameSite: 'strict'

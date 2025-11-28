@@ -32,7 +32,14 @@ export class ConversationRepository {
           WHERE m.conversation_id = c.id 
           AND m.sender_id != $1 
           AND m.is_read = false
-        )::int as unread_count
+        )::int as unread_count,
+        (
+          SELECT json_build_object('id', lm.id, 'content', lm.content, 'created_at', lm.created_at)
+          FROM messages lm
+          WHERE lm.conversation_id = c.id
+          ORDER BY lm.created_at DESC
+          LIMIT 1
+        ) as last_message
       FROM conversations c
       JOIN tasks t ON c.task_id = t.id
       JOIN users poster ON c.poster_id = poster.id
