@@ -14,6 +14,11 @@ declare global {
       userId?: string;
       userEmail?: string;
       userRole?: string | null;
+      user?: {
+        id: string;
+        email: string;
+        role?: string | null;
+      };
     }
   }
 }
@@ -37,10 +42,17 @@ export const authenticate = (
     // Верификация токена
     const payload = verifyToken(token) as TokenPayload;
 
-    // Добавляем данные пользователя в request
+    // Добавляем данные пользователя в request (legacy format)
     req.userId = payload.userId;
     req.userEmail = payload.email;
     req.userRole = payload.role;
+    
+    // Также добавляем в формате req.user для совместимости с контроллерами
+    req.user = {
+      id: payload.userId,
+      email: payload.email,
+      role: payload.role
+    };
 
     next();
   } catch (error: any) {

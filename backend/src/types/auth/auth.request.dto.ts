@@ -8,7 +8,8 @@ export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
     email: string;
-    name: string;
+    name?: string;
+    role?: string | null;
   };
 }
 

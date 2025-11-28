@@ -133,7 +133,7 @@ app.use(`/api/${appConfig.apiVersion}/categories`, categoryRoutes);
 app.use(`/api/${appConfig.apiVersion}/users`, userRoutes);
 app.use(`/api/${appConfig.apiVersion}/reviews`, reviewRoutes);
 app.use(`/api/${appConfig.apiVersion}/notifications`, notificationRoutes);
-app.use(`/api/${appConfig.apiVersion}`, chatRoutes);
+app.use(`/api/${appConfig.apiVersion}/chat`, chatRoutes);
 app.use(`/api/${appConfig.apiVersion}/storage`, storageRoutes);
 app.use('/objects', objectsRoutes);
 

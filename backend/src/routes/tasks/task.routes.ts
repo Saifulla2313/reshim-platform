@@ -6,6 +6,7 @@ import { Router } from 'express';
 import { createTaskController } from '../../controllers/tasks/create-task.controller';
 import { getTaskController } from '../../controllers/tasks/get-task.controller';
 import { listTasksController } from '../../controllers/tasks/list-tasks.controller';
+import { myTasksController } from '../../controllers/tasks/my-tasks.controller';
 import { updateTaskController } from '../../controllers/tasks/update-task.controller';
 import { deleteTaskController } from '../../controllers/tasks/delete-task.controller';
 import { CompleteTaskController } from '../../controllers/tasks/complete-task.controller';
@@ -88,6 +89,33 @@ const router = Router();
  *                           type: integer
  */
 router.get('/', listTasksController);
+
+/**
+ * @swagger
+ * /tasks/my-tasks:
+ *   get:
+ *     summary: Получить задачи текущего пользователя
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *     responses:
+ *       200:
+ *         description: Список задач пользователя
+ *       401:
+ *         description: Не авторизован
+ */
+router.get('/my-tasks', authenticate, myTasksController);
 
 /**
  * @swagger

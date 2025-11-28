@@ -1,18 +1,12 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { UploadAvatarService } from '../../services/users/upload-avatar.service';
 import { sendSuccess, sendError } from '../../utils/response';
 import logger from '../../utils/logger';
+import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
 
-interface AuthRequest extends Request {
-  user?: {
-    userId: string;
-    email: string;
-  };
-}
-
-export const updateAvatarUrlController = async (req: AuthRequest, res: Response) => {
+export const updateAvatarUrlController = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const userId = req.user?.userId;
+    const userId = req.user?.id;
     if (!userId) {
       return sendError(res, 'Не авторизован', 'Unauthorized', 401);
     }

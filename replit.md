@@ -113,6 +113,15 @@ Swagger documentation is available at `/api/docs` on the backend (port 8000). JS
 - `GET /` - List all categories
 
 ## Recent Changes (Nov 2025)
+- **Backend API Route Fixes** (Nov 28)
+  - Fixed chat routes: added `/chat` prefix so `/api/v1/chat/conversations/unread` works correctly
+  - Added `/tasks/my-tasks` endpoint for fetching user's own tasks
+  - Fixed authenticate middleware to set both `req.userId` and `req.user.id` for controller compatibility
+  - Added `has_completed_onboarding` column to users table
+  - Fixed type compatibility in storage and avatar controllers (userId → id)
+- **Register.tsx Token Fix** (Nov 28)
+  - Fixed token cookie naming: now uses 'access'/'refresh' instead of 'authToken'
+  - Added 'Войти' (Login) button on authorization error screen in MyProfile
 - **Complete Frontend-Backend Integration** (Nov 28)
   - All components now use correct API endpoints with proper authentication
   - **TaskDetail.tsx**: Fixed endpoint, added offer submission API with auth
@@ -133,7 +142,7 @@ Swagger documentation is available at `/api/docs` on the backend (port 8000). JS
   - New endpoint `POST /storage/upload-url` for getting presigned upload URLs
   - New endpoint `PUT /users/avatar` for updating avatar URL after upload
   - Objects served via `/objects/*` routes
-- Complete Swagger documentation for all 37 endpoints
+- Complete Swagger documentation for all 38 endpoints
 - **Documentation added**:
   - `docs/ENV.md` - Environment variables reference
   - `docs/FRONTEND_INTEGRATION_TASKS.md` - Frontend-backend integration status and tasks

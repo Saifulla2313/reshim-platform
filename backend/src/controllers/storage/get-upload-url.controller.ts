@@ -1,17 +1,11 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { ObjectStorageService } from '../../services/storage/objectStorage.service';
 import logger from '../../utils/logger';
+import { AuthenticatedRequest } from '../../types/auth/auth.request.dto';
 
-interface AuthRequest extends Request {
-  user?: {
-    userId: string;
-    email: string;
-  };
-}
-
-export const getUploadUrlController = async (req: AuthRequest, res: Response) => {
+export const getUploadUrlController = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const userId = req.user?.userId;
+    const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({
         success: false,
