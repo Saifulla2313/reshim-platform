@@ -131,8 +131,15 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onGoToLogin }: M
     try {
       const response = await authFetch(`/auth/me`);
 
+      if (response.status === 401) {
+        Cookies.remove('access');
+        Cookies.remove('refresh');
+        setError("Требуется авторизация");
+        return;
+      }
+
       if (!response.ok) {
-        throw new Error(`Ошибка: ${response.status}`);
+        throw new Error(`Ошибка сервера: ${response.status}`);
       }
 
       const data: UserResponse = await response.json();
@@ -352,7 +359,7 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onGoToLogin }: M
         fetchUserData(),
         fetchMyTasks(),
         fetchMyOffers(),
-        fetchMyReviews()
+        fetchMyReviews(userId)
       ]);
     } catch (err) {
       setError("Не удалось обновить данные");
