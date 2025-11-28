@@ -184,14 +184,15 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onGoToLogin }: M
     if (!token) return;
 
     try {
-      // Здесь нужно заменить на ваш реальный endpoint для получения откликов пользователя
       const response = await authFetch(`/offers/my`, {
         method: "GET",
       });
 
       if (response.ok) {
-        const data: OffersResponse = await response.json();
-        if (data.success) {
+        const data = await response.json();
+        if (data.success && data.data?.offers) {
+          setMyOffers(data.data.offers);
+        } else if (data.success && Array.isArray(data.data)) {
           setMyOffers(data.data);
         }
       }
