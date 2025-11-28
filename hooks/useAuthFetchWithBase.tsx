@@ -10,9 +10,9 @@ export function useAuthFetch() {
     const token = Cookies.get('access');
     
     // Подготавливаем заголовки
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     // Добавляем токен авторизации, если он есть
@@ -46,16 +46,16 @@ export function useAuthFetch() {
 // Вариант с авто-BASE_URL (удобнее)
 export function useAuthFetchWithBase() {
   const router = useRouter();
-  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ;
+  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
   const authFetch = async (endpoint: string, options: RequestInit = {}) => {
     const token = Cookies.get('access');
     const url = `${BASE_URL}${endpoint}`;
     
     // Подготавливаем заголовки
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     // Добавляем токен авторизации, если он есть
