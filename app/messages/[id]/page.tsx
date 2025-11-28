@@ -155,7 +155,7 @@ export default function ChatPage() {
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
-          setMessages(data.data || []);
+          setMessages(data.data?.messages || []);
           markAsRead();
         }
       }

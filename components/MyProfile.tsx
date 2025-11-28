@@ -161,14 +161,15 @@ export function MyProfile({ onBack, onEditProfile, onTaskClick, onGoToLogin }: M
     if (!token) return;
 
     try {
-      // Здесь нужно заменить на ваш реальный endpoint для получения задач пользователя
       const response = await authFetch(`/tasks/my-tasks`, {
         method: "GET",
       });
 
       if (response.ok) {
-        const data: TasksResponse = await response.json();
-        if (data.success) {
+        const data = await response.json();
+        if (data.success && data.data?.tasks) {
+          setMyTasks(data.data.tasks);
+        } else if (data.success && Array.isArray(data.data)) {
           setMyTasks(data.data);
         }
       }

@@ -69,7 +69,7 @@ export default function MessagesPanel() {
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
-          setUnreadTotal(data.data?.count || 0);
+          setUnreadTotal(data.data?.unread_count || 0);
         }
       }
     } catch (err) {
